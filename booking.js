@@ -838,11 +838,12 @@ function resolveImageUrl(u) {
   }
 }
 
-// Devuelve solo las fotos que de verdad cargan (las rutas viejas que ya no existen se saltan).
-function soloImagenesQueCargan(urls, timeoutMs = 6000) {
+// Quita las fotos que dan error (rutas viejas que ya no existen).
+// Una foto que solo tarda en cargar se mantiene: lo que se descarta es el error, no la lentitud.
+function soloImagenesQueCargan(urls, timeoutMs = 4000) {
   return Promise.all(urls.map((u) => new Promise((resolve) => {
     const img = new Image();
-    const t = setTimeout(() => resolve(null), timeoutMs);
+    const t = setTimeout(() => resolve(u), timeoutMs);
     img.onload = () => { clearTimeout(t); resolve(u); };
     img.onerror = () => { clearTimeout(t); resolve(null); };
     img.src = u;
