@@ -1,0 +1,546 @@
+{
+  "redirects": [
+    {
+      "source": "/excursions/bavaro-adventure/buggies-splash-emotion.html",
+      "destination": "/tour/buggies-splash-emotion",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/buggies-splash-emotion",
+      "destination": "/tour/buggies-splash-emotion",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/full-pack-buggies.html",
+      "destination": "/tour/full-pack-buggies",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/full-pack-buggies",
+      "destination": "/tour/full-pack-buggies",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/full-pack-terracota.html",
+      "destination": "/tour/full-pack-terracota",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/full-pack-terracota",
+      "destination": "/tour/full-pack-terracota",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/splash-emotion.html",
+      "destination": "/tour/splash-emotion",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/splash-emotion",
+      "destination": "/tour/splash-emotion",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-blast.html",
+      "destination": "/tour/buggies-blast",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-blast",
+      "destination": "/tour/buggies-blast",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-classic.html",
+      "destination": "/tour/buggies-classic",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-classic",
+      "destination": "/tour/buggies-classic",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-night.html",
+      "destination": "/tour/buggies-night",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-night",
+      "destination": "/tour/buggies-night",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/catalina/isla-catalina.html",
+      "destination": "/tour/isla-catalina",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/catalina/isla-catalina",
+      "destination": "/tour/isla-catalina",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/front-row.html",
+      "destination": "/tour/cocobongo-front-row",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/front-row",
+      "destination": "/tour/cocobongo-front-row",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/gold-member.html",
+      "destination": "/tour/cocobongo-gold-member",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/gold-member",
+      "destination": "/tour/cocobongo-gold-member",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/regular.html",
+      "destination": "/tour/cocobongo-regular",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/regular",
+      "destination": "/tour/cocobongo-regular",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/dolphin-encounter.html",
+      "destination": "/tour/dolphin-encounter",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/dolphin-encounter",
+      "destination": "/tour/dolphin-encounter",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/royal-swim.html",
+      "destination": "/tour/dolphin-royal-swim",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/royal-swim",
+      "destination": "/tour/dolphin-royal-swim",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/swim.html",
+      "destination": "/tour/dolphin-swim",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/swim",
+      "destination": "/tour/dolphin-swim",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/domitai-park.html",
+      "destination": "/tour/domitai-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/domitai-park",
+      "destination": "/tour/domitai-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/fusion-horse.html",
+      "destination": "/tour/fusion-horse",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/fusion-horse",
+      "destination": "/tour/fusion-horse",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/fusion-zipline.html",
+      "destination": "/tour/fusion-zipline",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/fusion-zipline",
+      "destination": "/tour/fusion-zipline",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/aqua-adrenaline-pack.html",
+      "destination": "/tour/aqua-adrenaline-pack",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/aqua-adrenaline-pack",
+      "destination": "/tour/aqua-adrenaline-pack",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/aqua-adventure-pack.html",
+      "destination": "/tour/aqua-adventure-pack",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/aqua-adventure-pack",
+      "destination": "/tour/aqua-adventure-pack",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/aqua-splash-pack.html",
+      "destination": "/tour/aqua-splash-pack",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/aqua-splash-pack",
+      "destination": "/tour/aqua-splash-pack",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/double-adventure.html",
+      "destination": "/tour/double-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/double-adventure",
+      "destination": "/tour/double-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/monkey-land.html",
+      "destination": "/tour/monkey-land",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/monkey-land",
+      "destination": "/tour/monkey-land",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/triple-adventure.html",
+      "destination": "/tour/triple-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/triple-adventure",
+      "destination": "/tour/triple-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/samana-cayo-ballenas.html",
+      "destination": "/tour/samana-cayo-ballenas",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/samana-cayo-ballenas",
+      "destination": "/tour/samana-cayo-ballenas",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/samana-cayo-levantado.html",
+      "destination": "/tour/samana-cayo-levantado",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/samana-cayo-levantado",
+      "destination": "/tour/samana-cayo-levantado",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/samana-cayo-limon.html",
+      "destination": "/tour/samana-cayo-limon",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/samana-cayo-limon",
+      "destination": "/tour/samana-cayo-limon",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-classic.html",
+      "destination": "/tour/saona-classic",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-classic",
+      "destination": "/tour/saona-classic",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-deluxe.html",
+      "destination": "/tour/saona-deluxe",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-deluxe",
+      "destination": "/tour/saona-deluxe",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-luxury.html",
+      "destination": "/tour/saona-luxury",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-luxury",
+      "destination": "/tour/saona-luxury",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/sacred-river.html",
+      "destination": "/excursions/bavaro-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/sacred-river",
+      "destination": "/excursions/bavaro-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-vip.html",
+      "destination": "/excursions/saona",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/saona-vip",
+      "destination": "/excursions/saona",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-prime.html",
+      "destination": "/excursions/buggies",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/buggies-prime",
+      "destination": "/excursions/buggies",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/partyboat/index.html",
+      "destination": "/tour/party-boat",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/partyboat/",
+      "destination": "/tour/party-boat",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/partyboat",
+      "destination": "/tour/party-boat",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/eldorado/index.html",
+      "destination": "/tour/el-dorado-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/eldorado/",
+      "destination": "/tour/el-dorado-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/eldorado",
+      "destination": "/tour/el-dorado-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/horseback/index.html",
+      "destination": "/tour/horseback-riding",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/horseback/",
+      "destination": "/tour/horseback-riding",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/horseback",
+      "destination": "/tour/horseback-riding",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/safari/index.html",
+      "destination": "/tour/safari-punta-cana",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/safari/",
+      "destination": "/tour/safari-punta-cana",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/safari",
+      "destination": "/tour/safari-punta-cana",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/santo-domingo/index.html",
+      "destination": "/tour/santo-domingo-city-tour",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/santo-domingo/",
+      "destination": "/tour/santo-domingo-city-tour",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/santo-domingo",
+      "destination": "/tour/santo-domingo-city-tour",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/scape-park/index.html",
+      "destination": "/tour/scape-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/scape-park/",
+      "destination": "/tour/scape-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/scape-park",
+      "destination": "/tour/scape-park",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/catalina/index.html",
+      "destination": "/tour/isla-catalina",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/catalina/",
+      "destination": "/tour/isla-catalina",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/catalina",
+      "destination": "/tour/isla-catalina",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/index.html",
+      "destination": "/excursions/bavaro-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/bavaro-adventure/",
+      "destination": "/excursions/bavaro-adventure",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/index.html",
+      "destination": "/excursions/buggies",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/buggies/",
+      "destination": "/excursions/buggies",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/index.html",
+      "destination": "/excursions/cocobongo",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/cocobongo/",
+      "destination": "/excursions/cocobongo",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/index.html",
+      "destination": "/excursions/dolphin",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/dolphin/",
+      "destination": "/excursions/dolphin",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/index.html",
+      "destination": "/excursions/domitai",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/domitai/",
+      "destination": "/excursions/domitai",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/index.html",
+      "destination": "/excursions/lakepark",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/lakepark/",
+      "destination": "/excursions/lakepark",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/index.html",
+      "destination": "/excursions/monkeyland",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/monkeyland/",
+      "destination": "/excursions/monkeyland",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/index.html",
+      "destination": "/excursions/samana",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/samana/",
+      "destination": "/excursions/samana",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/index.html",
+      "destination": "/excursions/saona",
+      "permanent": true
+    },
+    {
+      "source": "/excursions/saona/",
+      "destination": "/excursions/saona",
+      "permanent": true
+    },
+    {
+      "source": "/tour.html",
+      "has": [
+        {
+          "type": "query",
+          "key": "slug",
+          "value": "(?<slug>[a-z0-9-]+)"
+        }
+      ],
+      "destination": "/tour/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tour/:slug/",
+      "destination": "/tour/:slug",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/tour/:slug",
+      "destination": "/tour.html"
+    },
+    {
+      "source": "/excursions/:family",
+      "destination": "/category.html"
+    }
+  ]
+}

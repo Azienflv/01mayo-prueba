@@ -838,6 +838,17 @@ function resolveImageUrl(u) {
   }
 }
 
+// Devuelve solo las fotos que de verdad cargan (las rutas viejas que ya no existen se saltan).
+function soloImagenesQueCargan(urls, timeoutMs = 6000) {
+  return Promise.all(urls.map((u) => new Promise((resolve) => {
+    const img = new Image();
+    const t = setTimeout(() => resolve(null), timeoutMs);
+    img.onload = () => { clearTimeout(t); resolve(u); };
+    img.onerror = () => { clearTimeout(t); resolve(null); };
+    img.src = u;
+  }))).then((ok) => ok.filter(Boolean));
+}
+
 async function renderGallery(tourId, productoWeb) {
   let urls = [];
 
@@ -850,11 +861,16 @@ async function renderGallery(tourId, productoWeb) {
     urls = rows.map((r) => resolveImageUrl(r.url)).filter(Boolean);
   }
 
-  // Sin imágenes en la base de datos → no tocar el HTML
+  urls = await soloImagenesQueCargan(urls);
+
+  const galleryBox = document.querySelector(".tour-gallery-gyg");
+
+  // Ninguna foto válida → se oculta la galería en vez de mostrar recuadros rotos
   if (!urls.length) {
-    console.log("⚠️ Usando galería manual (HTML)");
+    if (galleryBox) galleryBox.style.setProperty("display", "none", "important");
     return;
   }
+  if (galleryBox) galleryBox.style.removeProperty("display");
 
   const mainImg = document.querySelector(".tour-gallery-main img");
   const grid = document.querySelector(".tour-gallery-grid");
@@ -868,6 +884,9 @@ async function renderGallery(tourId, productoWeb) {
 
   if (grid) {
     const moreBtn = grid.querySelector(".tour-gallery-more");
+    const mostrar = (el, si) => si ? el.style.removeProperty("display") : el.style.setProperty("display", "none", "important");
+    if (moreBtn) mostrar(moreBtn, urls.length > 4);
+    mostrar(grid, urls.length > 1);
 
     grid.querySelectorAll("img").forEach((img) => img.remove());
 

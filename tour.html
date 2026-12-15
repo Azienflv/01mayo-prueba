@@ -4,23 +4,31 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title id="pageTitle">PCG Tours</title>
+  <meta name="description" id="metaDescription" content="Book your excursion in Punta Cana with PCG Tours.">
+  <link rel="canonical" id="canonicalLink" href="https://www.puntacanagoing.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Punta Cana Going Tours">
+  <meta property="og:title" id="ogTitle" content="PCG Tours">
+  <meta property="og:description" id="ogDescription" content="Book your excursion in Punta Cana with PCG Tours.">
+  <meta property="og:image" id="ogImage" content="https://www.puntacanagoing.com/assets/imagines/logo.png">
+  <meta property="og:url" id="ogUrl" content="https://www.puntacanagoing.com/">
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
-  <link rel="stylesheet" href="styles.css?v=60"/>
+  <link rel="stylesheet" href="/styles.css?v=60"/>
 </head>
 
 <body>
 
 <header class="site-header">
   <div class="container header-container">
-    <a href="index.html" class="logo">
-      <img src="assets/imagines/logo.png" class="site-logo" alt="PCG Logo">
+    <a href="/" class="logo">
+      <img src="/assets/imagines/logo.png" class="site-logo" alt="PCG Logo">
       <span class="logo-text">Punta Cana Going Tours</span>
     </a>
 
     <nav class="main-nav">
-      <a href="index.html">Home</a>
-      <a href="excursions.html">Excursions</a>
+      <a href="/">Home</a>
+      <a href="/excursions.html">Excursions</a>
     </nav>
   </div>
 </header>
@@ -69,9 +77,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://www.paypal.com/sdk/js?client-id=ASqatHJyuAstbG5v1wNY7UkCXN6W-8gssX6oHqVjVaC3PI6SMu3AoIPP4FvMG5oO4hBQzdH41rA0HP2h&currency=USD&intent=capture"></script>
-<script src="data/tours.js?v=9"></script>
-<script src="booking.js?v=201"></script>
-<script src="reviews.js?v=2"></script>
+<script src="/data/tours.js?v=9"></script>
+<script src="/booking.js?v=202"></script>
+<script src="/reviews.js?v=2"></script>
 
 <!-- 🔥 BOOKING MODAL -->
 <div id="bookingModal" class="booking-modal">
@@ -108,6 +116,42 @@ function renderIncludedGrid(items) {
   return `<div class="tour-included-grid">${items.map(i => `<div>✔ ${esc(i)}</div>`).join("")}</div>`;
 }
 
+const SITE_URL = "https://www.puntacanagoing.com";
+
+// Nombre visible de cada categoría (las que tienen página propia en /excursions/<family>)
+const FAMILY_NAMES = {
+  "bavaro-adventure": "Bávaro Adventure Park",
+  "buggies": "Buggies Adventure",
+  "cocobongo": "Coco Bongo",
+  "dolphin": "Dolphin Experience",
+  "domitai": "Domitai Park",
+  "lakepark": "Caribbean Lake Park",
+  "monkeyland": "Monkeyland",
+  "samana": "Samaná",
+  "saona": "Saona Island"
+};
+
+function getTourSlug() {
+  const m = window.location.pathname.match(/^\/tour\/([a-z0-9-]+)\/?$/i);
+  if (m) return decodeURIComponent(m[1]).toLowerCase();
+  return new URLSearchParams(window.location.search).get("slug");
+}
+
+// Las fotos antiguas guardan rutas relativas ("assets/..."): en /tour/<slug> hay que hacerlas absolutas.
+function imgUrl(u) {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  if (/^(https?:)?\/\//i.test(s) || s.startsWith("data:")) return s;
+  return "/" + s.replace(/^\.?\/+/, "");
+}
+
+function setMeta(id, attr, value) {
+  const el = document.getElementById(id);
+  if (el && value) el.setAttribute(attr, value);
+}
+
+const NOT_FOUND_HTML = `<h2>Tour not found</h2><p>This experience is not available right now.</p><p><a class="btn btn-primary" href="/excursions.html">See all excursions</a></p>`;
+
 const WHY_BOOK_DEFAULT = [
   { titulo: "Top-rated local operator", texto: "Trusted by travelers across Punta Cana" },
   { titulo: "Complete experience", texto: "Everything you need is included in the price" },
@@ -116,11 +160,10 @@ const WHY_BOOK_DEFAULT = [
 ];
 
 async function loadTour() {
-  const params = new URLSearchParams(window.location.search);
-  const slug = params.get("slug");
+  const slug = getTourSlug();
 
   if (!slug) {
-    document.getElementById("tourMain").innerHTML = "<h2>Tour not found</h2>";
+    document.getElementById("tourMain").innerHTML = NOT_FOUND_HTML;
     return;
   }
 
@@ -132,16 +175,32 @@ async function loadTour() {
     .single();
 
   if (error || !p) {
-    document.getElementById("tourMain").innerHTML = "<h2>Tour not found</h2>";
+    document.getElementById("tourMain").innerHTML = NOT_FOUND_HTML;
     return;
   }
 
   const c = (p.contenido && typeof p.contenido === "object") ? p.contenido : {};
-  const gallery = Array.isArray(p.imagenes_urls) && p.imagenes_urls.length
+  const gallery = (Array.isArray(p.imagenes_urls) && p.imagenes_urls.length
     ? p.imagenes_urls
-    : (p.imagen_url ? [p.imagen_url] : []);
+    : (p.imagen_url ? [p.imagen_url] : [])).map(imgUrl).filter(Boolean);
+
+  const pageUrl = `${SITE_URL}/tour/${p.slug}`;
+  const descripcion = c.subtitulo || `Book ${p.nombre} in Punta Cana with PCG Tours.`;
 
   document.title = `${p.nombre} | PCG Tours`;
+  setMeta("metaDescription", "content", descripcion);
+  setMeta("canonicalLink", "href", pageUrl);
+  setMeta("ogTitle", "content", `${p.nombre} | PCG Tours`);
+  setMeta("ogDescription", "content", descripcion);
+  setMeta("ogUrl", "content", pageUrl);
+  if (gallery[0]) setMeta("ogImage", "content", new URL(gallery[0], SITE_URL).href);
+
+  // Si llegaron por la dirección vieja (?slug=), se muestra la limpia sin recargar.
+  if (!/^\/tour\//.test(window.location.pathname) && window.history?.replaceState) {
+    window.history.replaceState(null, "", `/tour/${p.slug}`);
+  }
+
+  const familyName = FAMILY_NAMES[p.family];
 
   // Widget data-tour
   document.getElementById("booking-widget").dataset.tour = p.slug;
@@ -161,10 +220,11 @@ async function loadTour() {
 
   document.getElementById("tourMain").innerHTML = `
     <div class="tour-breadcrumbs">
-      <a href="index.html">Home</a>
+      <a href="/">Home</a>
       <span>›</span>
-      <a href="excursions.html">Excursions</a>
+      <a href="/excursions.html">Excursions</a>
       <span>›</span>
+      ${familyName ? `<a href="/excursions/${esc(p.family)}">${esc(familyName)}</a><span>›</span>` : ""}
       <span>${esc(p.nombre)}</span>
     </div>
 
@@ -194,12 +254,12 @@ async function loadTour() {
     ${gallery.length ? `
     <div class="tour-gallery-gyg">
       <div class="tour-gallery-main">
-        <img src="${esc(gallery[0])}" alt="${esc(p.nombre)}">
+        <img src="${esc(gallery[0])}" alt="${esc(p.nombre)}" onerror="this.style.visibility='hidden'">
       </div>
       ${gallery.length > 1 ? `
       <div class="tour-gallery-grid">
-        ${gallery.slice(1, 4).map((img, i) => `<img src="${esc(img)}" alt="${esc(p.nombre)} ${i + 2}">`).join("")}
-        ${gallery.length > 4 ? `<div class="tour-gallery-more"><span>View all photos</span></div>` : ""}
+        ${gallery.slice(1, 4).map((img, i) => `<img src="${esc(img)}" alt="${esc(p.nombre)} ${i + 2}" onerror="this.style.visibility='hidden'">`).join("")}
+        <div class="tour-gallery-more" ${gallery.length > 4 ? "" : 'style="display:none"'}><span>View all photos</span></div>
       </div>` : ""}
     </div>` : ""}
 

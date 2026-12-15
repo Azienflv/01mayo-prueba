@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Excursions | PCG Tours</title>
+  <meta name="description" id="metaDescription" content="Choose your excursion in Punta Cana with PCG Tours.">
+  <link rel="canonical" id="canonicalLink" href="https://www.puntacanagoing.com/excursions.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Punta Cana Going Tours">
+  <meta property="og:title" id="ogTitle" content="Excursions | PCG Tours">
+  <meta property="og:description" id="ogDescription" content="Choose your excursion in Punta Cana with PCG Tours.">
+  <meta property="og:image" id="ogImage" content="https://www.puntacanagoing.com/assets/imagines/logo.png">
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="/styles.css?v=60"/>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-container">
+    <a href="/" class="logo">
+      <img src="/assets/imagines/logo.png" class="site-logo" alt="PCG Logo">
+      <span class="logo-text">Punta Cana Going Tours</span>
+    </a>
+    <nav class="main-nav" id="mainNav">
+      <a href="/">Home</a>
+      <a href="/excursions.html">Excursions</a>
+    </nav>
+    <button class="menu-toggle" id="menuToggle">☰</button>
+  </div>
+</header>
+
+<main style="padding-top:120px;">
+  <section class="hero" id="categoryHero" style="min-height:70vh; background:#0f172a;">
+    <div class="container">
+      <h1 style="color:white;" id="categoryTitle">Loading...</h1>
+      <p style="color:white; max-width:650px;" id="categoryIntro"></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <h2 id="categoryHeading">Choose your experience</h2>
+      <p id="categoryText"></p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cards-grid" id="categoryGrid"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <p>© 2026 PCG Tours</p>
+  </div>
+</footer>
+
+<a href="https://wa.me/18293319938" class="whatsapp-float" target="_blank" rel="noopener noreferrer">💬</a>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SITE_URL = "https://www.puntacanagoing.com";
+const SUPABASE_URL = "https://gqurgezuuytxrcmudnik.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdxdXJnZXp1dXl0eHJjbXVkbmlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2MTAyMjIsImV4cCI6MjA5MDE4NjIyMn0.1EW73snm3LvXPW0jK-g_-Klze0FyIbXI4dzv0J2XGr4";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// Textos de cada categoría (antes estaban en excursions/<family>/index.html).
+// Las excursiones de cada una salen de la base de datos (productos.family).
+const FAMILIES = {
+  "bavaro-adventure": {
+    title: "Bávaro Adventure Park",
+    hero: "/assets/imagines/tours/bavaro-adventure/hero-bavaro-adventure.webp",
+    intro: "Choose your adventure: adrenaline, nature, and unforgettable experiences in Punta Cana.",
+    heading: "Choose your experience",
+    text: ""
+  },
+  "buggies": {
+    title: "Buggies Adventure",
+    hero: "/assets/imagines/tours/buggies/buggies-1.jpg",
+    intro: "Choose your buggy experience in Punta Cana. From classic routes to night adventures and premium adrenaline.",
+    heading: "Choose your experience",
+    text: "Ride through muddy trails, explore local countryside, and enjoy one of the most exciting adventures in Punta Cana."
+  },
+  "cocobongo": {
+    title: "Coco Bongo",
+    hero: "/assets/imagines/tours/cocobongo/cocobongo-cover.webp",
+    intro: "Experience one of the most famous nightlife shows in the Caribbean with music, performances, and unforgettable energy.",
+    heading: "Choose your experience",
+    text: "From general admission to premium front-row access, choose the Coco Bongo experience that fits your style."
+  },
+  "dolphin": {
+    title: "Dolphin Experience",
+    hero: "/assets/imagines/tours/dolphin/dolphin-cover.webp",
+    intro: "Choose your dolphin experience in Punta Cana. From relaxing encounters to full adrenaline swims.",
+    heading: "Choose your experience",
+    text: "Enjoy a unique interaction with dolphins and select the program that best fits your adventure level."
+  },
+  "domitai": {
+    title: "Domitai Park",
+    hero: "/assets/imagines/tours/domitai/domitai-cover.webp",
+    intro: "Choose your Domitai experience and enjoy nature, cenotes, zipline, and horseback adventure in Punta Cana.",
+    heading: "Choose your experience",
+    text: "Explore different activities inside Domitai Park and pick the one that best matches your adventure style."
+  },
+  "lakepark": {
+    title: "Caribbean Lake Park",
+    hero: "/assets/imagines/tours/lake-park/lake-cover.webp",
+    intro: "Choose your perfect water adventure in Punta Cana, from adrenaline-packed experiences to family-friendly fun.",
+    heading: "Choose your experience",
+    text: "Caribbean Lake Park offers different water-based experiences depending on the excitement level you want."
+  },
+  "monkeyland": {
+    title: "Monkeyland",
+    hero: "/assets/imagines/tours/monkeyland/monkeyland-cover.webp",
+    intro: "Choose your Monkeyland experience and enjoy friendly monkeys, nature, and adventure in Punta Cana.",
+    heading: "Choose your experience",
+    text: "From a simple Monkeyland visit to bigger combo adventures, pick the option that matches your perfect day."
+  },
+  "samana": {
+    title: "Samaná",
+    hero: "/assets/imagines/tours/samana-cayo/samana-cayo-1.png",
+    intro: "Discover breathtaking landscapes, tropical beauty, and choose the Samaná experience that fits your perfect getaway.",
+    heading: "Choose your Samaná experience",
+    text: "Explore beaches, waterfalls, and seasonal whale watching in one of the most beautiful destinations in the Dominican Republic."
+  },
+  "saona": {
+    title: "Saona Island",
+    hero: "/assets/imagines/tours/saona/saona-1.jpg",
+    intro: "Choose your perfect Saona experience and discover crystal-clear waters, white-sand beaches, and one of the most iconic tours in the Dominican Republic.",
+    heading: "Choose your island experience",
+    text: "From the classic island trip to premium and luxury options, choose the island adventure that fits your vacation style."
+  }
+};
+
+function esc(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function imgUrl(u) {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  if (/^(https?:)?\/\//i.test(s) || s.startsWith("data:")) return s;
+  return "/" + s.replace(/^\.?\/+/, "");
+}
+
+function setMeta(id, attr, value) {
+  const el = document.getElementById(id);
+  if (el && value) el.setAttribute(attr, value);
+}
+
+function getFamily() {
+  const m = window.location.pathname.match(/^\/excursions\/([a-z0-9-]+)\/?$/i);
+  if (m) return decodeURIComponent(m[1]).toLowerCase();
+  return new URLSearchParams(window.location.search).get("family");
+}
+
+function precioDesde(p) {
+  const promo = p.en_promocion && Number(p.precio_promo_adulto) > 0 ? Number(p.precio_promo_adulto) : null;
+  return promo ?? Number(p.adulto || 0);
+}
+
+function notFound() {
+  document.title = "Category not found | PCG Tours";
+  document.getElementById("categoryTitle").textContent = "Category not found";
+  document.getElementById("categoryHeading").innerHTML = `<a href="/excursions.html">See all excursions →</a>`;
+}
+
+async function loadCategory() {
+  const family = getFamily();
+  const info = FAMILIES[family];
+  if (!info) return notFound();
+
+  const pageUrl = `${SITE_URL}/excursions/${family}`;
+  document.title = `${info.title} | PCG Tours`;
+  setMeta("metaDescription", "content", info.intro);
+  setMeta("canonicalLink", "href", pageUrl);
+  setMeta("ogTitle", "content", `${info.title} | PCG Tours`);
+  setMeta("ogDescription", "content", info.intro);
+  setMeta("ogImage", "content", SITE_URL + info.hero);
+
+  if (!/^\/excursions\//.test(window.location.pathname) && window.history?.replaceState) {
+    window.history.replaceState(null, "", `/excursions/${family}`);
+  }
+
+  document.getElementById("categoryHero").style.background =
+    `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.55)), url('${info.hero}') center/cover no-repeat`;
+  document.getElementById("categoryTitle").textContent = info.title;
+  document.getElementById("categoryIntro").textContent = info.intro;
+  document.getElementById("categoryHeading").textContent = info.heading;
+  document.getElementById("categoryText").textContent = info.text;
+
+  const grid = document.getElementById("categoryGrid");
+  grid.innerHTML = "<p>Loading experiences...</p>";
+
+  const { data, error } = await db
+    .from("productos")
+    .select("slug, nombre, adulto, en_promocion, precio_promo_adulto, imagen_url, imagenes_urls, contenido")
+    .eq("family", family)
+    .eq("activo_web", true);
+
+  if (error) {
+    console.error("Error loading category:", error);
+    grid.innerHTML = "<p>We could not load the experiences. Please try again.</p>";
+    return;
+  }
+
+  const productos = (data || []).sort((a, b) => precioDesde(a) - precioDesde(b));
+  if (!productos.length) {
+    grid.innerHTML = `<p>No experiences available right now. <a href="/excursions.html">See all excursions →</a></p>`;
+    return;
+  }
+
+  grid.innerHTML = productos.map((p) => {
+    const c = (p.contenido && typeof p.contenido === "object") ? p.contenido : {};
+    const portada = imgUrl(
+      (Array.isArray(p.imagenes_urls) && p.imagenes_urls[0]) || p.imagen_url
+    ) || info.hero;
+    const badge = Array.isArray(c.badges) && c.badges[0] ? c.badges[0] : "";
+    const href = `/tour/${encodeURIComponent(p.slug)}`;
+    return `
+      <article class="tour-card">
+        <a href="${href}"><img src="${esc(portada)}" alt="${esc(p.nombre)}" class="tour-img" loading="lazy"
+          onerror="this.onerror=null; this.src='${esc(info.hero)}';"></a>
+        <div class="tour-content">
+          <div class="tour-top">
+            ${badge ? `<span class="tour-badge">${esc(badge)}</span>` : ""}
+            ${c.rating ? `<span class="tour-rating">⭐ ${esc(c.rating)}</span>` : ""}
+          </div>
+          <h3>${esc(p.nombre)}</h3>
+          ${c.subtitulo ? `<p>${esc(c.subtitulo)}</p>` : ""}
+          <p><strong>From $${esc(precioDesde(p))}</strong> per adult</p>
+          <a href="${href}" class="btn btn-primary">View details</a>
+        </div>
+      </article>`;
+  }).join("");
+}
+
+document.addEventListener("DOMContentLoaded", loadCategory);
+
+document.getElementById("menuToggle").addEventListener("click", () => {
+  document.getElementById("mainNav").classList.toggle("active");
+});
+</script>
+</body>
+</html>
