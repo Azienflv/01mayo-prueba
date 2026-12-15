@@ -3918,3 +3918,18 @@ body.modal-open {
     min-height: 150px;
   }
 }
+
+/* Sidebar de reserva más alto que la pantalla (laptops): que tenga su
+   propio scroll para que el botón "Next" siempre sea alcanzable. */
+@media (min-width: 769px) {
+  .booking-sidebar {
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .booking-sidebar .tour-sticky-box {
+    position: static;
+  }
+}

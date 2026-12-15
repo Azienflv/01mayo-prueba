@@ -50,12 +50,9 @@ async function loadApprovedReviews(tourSlug) {
 
   if (!list || !supabaseClient || !tourSlug) return;
 
+  // Función segura: devuelve solo nombre, rating, comentario y fecha (sin emails)
   const { data, error } = await supabaseClient
-    .from("reviews")
-    .select("*")
-    .eq("tour_slug", tourSlug)
-    .eq("status", "approved")
-    .order("created_at", { ascending: false });
+    .rpc("reviews_aprobadas", { p_slug: tourSlug });
 
   if (error) {
     console.error("Error loading approved reviews:", error);
@@ -91,13 +88,17 @@ async function loadApprovedReviews(tourSlug) {
     return;
   }
 
+  const esc = (str) => String(str ?? "").replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+
   list.innerHTML = reviews.map((review) => `
     <article class="review-card">
       <div class="review-card-top">
-        <strong>${review.client_name || "Traveler"}</strong>
-        <span>${"⭐".repeat(review.rating || 0)}</span>
+        <strong>${esc(review.client_name || "Traveler")}</strong>
+        <span>${"⭐".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))}</span>
       </div>
-      <p>${review.comment || ""}</p>
+      <p>${esc(review.comment)}</p>
       <small>${new Date(review.created_at).toLocaleDateString()}</small>
     </article>
   `).join("");
@@ -164,10 +165,15 @@ async function setupReviewsSection() {
       return;
     }
 
+    if (/[<>]/.test(comment) || comment.length > 2000) {
+      if (message) message.textContent = "Please remove the < and > characters (max 2000 characters).";
+      return;
+    }
+
     const payload = {
       user_id: user.id,
       tour_slug: tourSlug,
-      client_name: displayName,
+      client_name: String(displayName).replace(/[<>]/g, "").slice(0, 120),
       client_email: user.email || null,
       rating: Number(rating),
       comment,

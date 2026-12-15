@@ -10,9 +10,17 @@ const supabaseClient =
 // 📦 HELPERS
 // =======================
 function getTourDataById(tourId) {
-  if (!Array.isArray(MASTER_TOURS)) return null;
+  if (typeof MASTER_TOURS === "undefined" || !Array.isArray(MASTER_TOURS)) return null;
   return MASTER_TOURS.find((tour) => tour.id === tourId) || null;
 }
+
+function escHtml(str) {
+  return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+const PCG_WHATSAPP = "18293319938";
 
 async function fetchHotelesWeb() {
   if (!supabaseClient) return [];
@@ -86,7 +94,18 @@ function getPickupForTour(hotelObj, tour, selectedTime = "") {
 // =======================
 // 🚀 MAIN
 // =======================
+// Algunas páginas llaman renderBookingWidget(), otras initBookingWidget()
+// y otras ambas: se dibuja una sola vez.
+let pcgWidgetStarted = false;
+
+function initBookingWidget() {
+  return renderBookingWidget();
+}
+
 async function renderBookingWidget() {
+  if (pcgWidgetStarted) return;
+  pcgWidgetStarted = true;
+
   const isMobile = window.innerWidth <= 768;
 
 const widget = isMobile
@@ -96,41 +115,51 @@ const widget = isMobile
 if (!widget) return;
 
   const tourKey = widget.dataset.tour;
-  const baseTour = getTourDataById(tourKey);
+  const baseTour = getTourDataById(tourKey) || {};
 
-  if (!baseTour) {
-    widget.innerHTML = "<p>Tour data not available.</p>";
+  // La base de datos (panel) es la única fuente de precios y disponibilidad.
+  // Si el tour está desactivado en el panel, no se puede reservar online.
+  const productoWeb = await fetchProductoWebBySlug(tourKey);
+
+  if (!productoWeb) {
+    const tourName = baseTour.name || "this tour";
+    const waText = encodeURIComponent(`Hello PCG Tours, I'm interested in ${tourName}.`);
+    widget.innerHTML = `
+      <div class="booking-card">
+        <p><strong>Online booking is not available for this tour right now.</strong></p>
+        <p>Contact us and we'll help you with availability.</p>
+        <a href="https://wa.me/${PCG_WHATSAPP}?text=${waText}" class="btn btn-primary booking-btn-full" target="_blank" rel="noopener noreferrer">
+          Ask on WhatsApp
+        </a>
+      </div>
+    `;
     return;
   }
-
-  const productoWeb = await fetchProductoWebBySlug(tourKey);
 
 // 👉 🔥 LLAMADA A LA GALERÍA (AQUÍ)
 setTimeout(() => {
   renderGallery(tourKey, productoWeb);
 }, 0);
 
-const precioAdultoBase = Number(productoWeb?.adulto ?? baseTour.adult);
-const precioNinoBase = Number(productoWeb?.nino ?? baseTour.child);
-const precioAdultoPromo = Number(productoWeb?.precio_promo_adulto ?? 0);
-const precioNinoPromo = Number(productoWeb?.precio_promo_nino ?? 0);
-const promoActiva = !!productoWeb?.en_promocion && precioAdultoPromo > 0;
+const precioAdultoBase = Number(productoWeb.adulto ?? 0);
+const precioNinoBase = Number(productoWeb.nino ?? 0);
+const precioAdultoPromo = Number(productoWeb.precio_promo_adulto ?? 0);
+const precioNinoPromo = Number(productoWeb.precio_promo_nino ?? 0);
+const promoActiva = !!productoWeb.en_promocion && precioAdultoPromo > 0;
 
+// Mismas reglas que cotizar_reserva() en Supabase
 const tour = {
   ...baseTour,
-  name: productoWeb?.nombre || baseTour.name,
+  id: productoWeb.slug,
+  name: productoWeb.nombre || baseTour.name,
   adult: promoActiva ? precioAdultoPromo : precioAdultoBase,
-  child: promoActiva ? precioNinoPromo : precioNinoBase,
+  child: promoActiva && precioNinoPromo > 0 ? precioNinoPromo : precioNinoBase,
   adultOriginal: precioAdultoBase,
   childOriginal: precioNinoBase,
   enPromocion: promoActiva,
-  times: Array.isArray(productoWeb?.horarios) && productoWeb.horarios.length
+  times: Array.isArray(productoWeb.horarios) && productoWeb.horarios.length
     ? productoWeb.horarios
-    : (baseTour.times || []),
-  dias_disponibles: productoWeb?.dias_disponibles || [],
-  hora_limite_reserva: productoWeb?.hora_limite_reserva || null,
-  fechas_bloqueadas: productoWeb?.fechas_bloqueadas || [],
-  capacidad_maxima: Number(productoWeb?.capacidad_maxima ?? 0)
+    : (baseTour.times || [])
 };
 
 // Barra fija móvil: precio y nombre siempre desde la base de datos
@@ -160,127 +189,27 @@ const getCurrentPickupTime = () => {
   return getPickupForTour(hotel, tour, bookingState.time);
 };
 
-function isDateAllowed(dateStr) {
-  if (!dateStr) {
-    return {
-      ok: false,
-      message: "Please select a date."
-    };
+// El servidor valida fecha (hora de RD), día, bloqueos, hora límite,
+// horario y cupo, y devuelve el total real.
+async function cotizar(dateStr) {
+  if (!supabaseClient) {
+    return { ok: false, error: "Booking service is not available. Please try again." };
   }
 
-  const selectedDate = new Date(`${dateStr}T00:00:00`);
-  const today = new Date();
+  const { data, error } = await supabaseClient.rpc("cotizar_reserva", {
+    p_slug: tour.id,
+    p_fecha: dateStr,
+    p_hora: bookingState.time,
+    p_adultos: adults,
+    p_ninos: children
+  });
 
-  const dayNames = [
-    "sunday",
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday"
-  ];
-
-  const selectedDay = dayNames[selectedDate.getDay()];
-
-  if (
-    Array.isArray(tour.dias_disponibles) &&
-    tour.dias_disponibles.length > 0 &&
-    !tour.dias_disponibles.includes(selectedDay)
-  ) {
-    return {
-      ok: false,
-      message: "This tour is not available on the selected day."
-    };
+  if (error || !data) {
+    console.error("Quote error:", error);
+    return { ok: false, error: "We could not check availability. Please try again." };
   }
 
-  if (
-    Array.isArray(tour.fechas_bloqueadas) &&
-    tour.fechas_bloqueadas.includes(dateStr)
-  ) {
-    return {
-      ok: false,
-      message: "This date is fully booked or unavailable."
-    };
-  }
-
-  const isToday =
-    selectedDate.getFullYear() === today.getFullYear() &&
-    selectedDate.getMonth() === today.getMonth() &&
-    selectedDate.getDate() === today.getDate();
-
-  if (isToday && tour.hora_limite_reserva) {
-    const [hours, minutes] = tour.hora_limite_reserva.split(":").map(Number);
-
-    const limit = new Date();
-    limit.setHours(hours, minutes, 0, 0);
-
-    if (today > limit) {
-      return {
-        ok: false,
-        message: "Bookings for today are already closed."
-      };
-    }
-  }
-
-  return { ok: true };
-}
-
-async function getRemainingSpots(dateStr) {
-  if (!supabaseClient) return null;
-
-  const { data, error } = await supabaseClient
-    .from("reservations")
-    .select("adults, children")
-    .eq("tour_slug", tour.id)
-    .eq("selected_date", dateStr);
-
-  if (error) {
-    console.error("Error getting capacity:", error);
-    return null;
-  }
-
-  const totalBooked = (data || []).reduce(
-    (sum, r) => sum + (r.adults || 0) + (r.children || 0),
-    0
-  );
-
-  const max = tour.capacidad_maxima || 0;
-
-  if (!max) return null;
-
-  return max - totalBooked;
-}
-
-async function isCapacityAvailable(dateStr) {
-  if (!supabaseClient) return { ok: true };
-
-  const { data, error } = await supabaseClient
-    .from("reservations")
-    .select("adults, children")
-    .eq("tour_slug", tour.id)
-    .eq("selected_date", dateStr);
-
-  if (error) {
-    console.error("Capacity check error:", error);
-    return { ok: true };
-  }
-
-  const totalBooked = (data || []).reduce(
-    (sum, r) => sum + (r.adults || 0) + (r.children || 0),
-    0
-  );
-
-  const max = tour.capacidad_maxima || 0;
-
-  if (max > 0 && totalBooked >= max) {
-    return {
-      ok: false,
-      message: "This tour is fully booked for this date."
-    };
-  }
-
-  return { ok: true };
+  return data;
 }
 
   
@@ -292,11 +221,11 @@ async function isCapacityAvailable(dateStr) {
       <div class="booking-summary-card">
         <h4>Reservation summary</h4>
         <div class="booking-summary-list">
-          <div><strong>Tour:</strong> ${tour.name}</div>
-          <div><strong>Date:</strong> ${bookingState.date || "Not selected"}</div>
-          <div><strong>Time:</strong> ${bookingState.time || "Not selected"}</div>
-          <div><strong>Hotel:</strong> ${bookingState.hotel || "Not selected"}</div>
-          <div><strong>Pickup:</strong> ${getCurrentPickupTime() || "To be confirmed"}</div>
+          <div><strong>Tour:</strong> ${escHtml(tour.name)}</div>
+          <div><strong>Date:</strong> ${escHtml(bookingState.date) || "Not selected"}</div>
+          <div><strong>Time:</strong> ${escHtml(bookingState.time) || "Not selected"}</div>
+          <div><strong>Hotel:</strong> ${escHtml(bookingState.hotel) || "Not selected"}</div>
+          <div><strong>Pickup:</strong> ${escHtml(getCurrentPickupTime()) || "To be confirmed"}</div>
           <div><strong>Adults:</strong> ${adults}</div>
           <div><strong>Children:</strong> ${children}</div>
         </div>
@@ -311,42 +240,33 @@ async function isCapacityAvailable(dateStr) {
   // =======================
   // 💾 SAVE
   // =======================
-  async function saveReservation(payment, status) {
+  // Precio y estado los decide el servidor (crear_reserva_web en Supabase).
+  async function saveReservation(payment, paypalOrderId = null) {
     if (!supabaseClient) {
-      return {
-        ok: false,
-        error: { message: "Supabase client not available." }
-      };
+      return { ok: false, error: "Booking service is not available. Please try again." };
     }
 
-    const { error } = await supabaseClient
-      .from("reservations")
-      .insert([
-        {
-          client_name: bookingState.fullName,
-          phone: bookingState.phone,
-          email: bookingState.email,
-          tour_slug: tour.id,
-          tour_name: tour.name,
-          hotel_name: bookingState.hotel,
-          pickup_time: getCurrentPickupTime(),
-          selected_date: bookingState.date,
-          selected_time: bookingState.time,
-          adults,
-          children,
-          total: getTotal(),
-          source: "web",
-          status,
-          payment_method: payment
-        }
-      ]);
+    const { data, error } = await supabaseClient.rpc("crear_reserva_web", {
+      p_slug: tour.id,
+      p_fecha: bookingState.date,
+      p_hora: bookingState.time,
+      p_adultos: adults,
+      p_ninos: children,
+      p_nombre: bookingState.fullName,
+      p_email: bookingState.email,
+      p_telefono: bookingState.phone,
+      p_hotel: bookingState.hotel,
+      p_pickup: getCurrentPickupTime() || "",
+      p_metodo: payment,
+      p_paypal_order_id: paypalOrderId
+    });
 
-    if (error) {
-      console.error("SUPABASE INSERT ERROR:", error);
-      return { ok: false, error };
+    if (error || !data) {
+      console.error("Reservation error:", error);
+      return { ok: false, error: "We could not save your reservation. Please try again." };
     }
 
-    return { ok: true };
+    return data;
   }
 
   // =======================
@@ -365,16 +285,24 @@ async function isCapacityAvailable(dateStr) {
     container.innerHTML = "";
 
     paypal.Buttons({
-      createOrder: function (data, actions) {
+      createOrder: async function (data, actions) {
         if (!validateStep2()) {
           throw new Error("Please complete full name, email, and phone.");
+        }
+
+        // El monto sale del servidor, no del navegador
+        const quote = await cotizar(bookingState.date);
+
+        if (!quote.ok) {
+          alert(quote.error);
+          throw new Error(quote.error);
         }
 
         return actions.order.create({
           purchase_units: [
             {
               amount: {
-                value: getTotal().toFixed(2)
+                value: Number(quote.total).toFixed(2)
               },
               description: tour.name
             }
@@ -383,16 +311,24 @@ async function isCapacityAvailable(dateStr) {
       },
 
       onApprove: async function (data, actions) {
-        await actions.order.capture();
-
-        const result = await saveReservation("paypal", "paid");
+        // 1) Reservar primero (valida cupo). Si falla, NO se cobra.
+        const result = await saveReservation("paypal", data.orderID);
 
         if (!result.ok) {
-          alert("Payment received, but reservation could not be saved.");
+          alert(`${result.error}\n\nYou have not been charged.`);
           return;
         }
 
-        alert("Payment completed successfully ✅");
+        // 2) Cobrar
+        try {
+          await actions.order.capture();
+        } catch (err) {
+          console.error("PayPal capture error:", err);
+          alert("We could not complete the payment. Your spot is on hold and our team will contact you.");
+          return;
+        }
+
+        alert("Payment completed ✅ We will send your booking confirmation shortly.");
         window.location.reload();
       },
 
@@ -459,8 +395,8 @@ async function isCapacityAvailable(dateStr) {
           <select id="booking-hotel" class="booking-input">
             <option value="">Select hotel</option>
             ${hotelesData.map((hotel) => `
-              <option value="${hotel.nombre}" ${bookingState.hotel === hotel.nombre ? "selected" : ""}>
-                ${hotel.nombre}
+              <option value="${escHtml(hotel.nombre)}" ${bookingState.hotel === hotel.nombre ? "selected" : ""}>
+                ${escHtml(hotel.nombre)}
               </option>
             `).join("")}
           </select>
@@ -521,7 +457,14 @@ async function isCapacityAvailable(dateStr) {
 async function updateSpots() {
   if (!bookingState.date) return;
 
-  const remaining = await getRemainingSpots(bookingState.date);
+  bookingState.time = timeEl.value;
+  const quote = await cotizar(bookingState.date);
+  const remaining = quote.restantes ?? null;
+
+  if (!quote.ok && remaining === null) {
+    spotsBox.innerHTML = `<span style="color:#ef4444;">${escHtml(quote.error)}</span>`;
+    return;
+  }
 
   if (remaining === null) {
     spotsBox.innerHTML = "";
@@ -585,17 +528,12 @@ dateEl.addEventListener("change", () => {
     return;
   }
 
-  const validation = isDateAllowed(bookingState.date);
+  nextBtn.disabled = true;
+  const quote = await cotizar(bookingState.date);
+  nextBtn.disabled = false;
 
-  if (!validation.ok) {
-    alert(validation.message);
-    return;
-  }
-
-  const capacityCheck = await isCapacityAvailable(bookingState.date);
-
-  if (!capacityCheck.ok) {
-    alert(capacityCheck.message);
+  if (!quote.ok) {
+    alert(quote.error);
     return;
   }
 
@@ -620,7 +558,7 @@ dateEl.addEventListener("change", () => {
             type="text"
             id="booking-fullname"
             class="booking-input"
-            value="${bookingState.fullName}"
+            value="${escHtml(bookingState.fullName)}"
             placeholder="Enter your full name"
           />
         </div>
@@ -631,7 +569,7 @@ dateEl.addEventListener("change", () => {
             type="email"
             id="booking-email"
             class="booking-input"
-            value="${bookingState.email}"
+            value="${escHtml(bookingState.email)}"
             placeholder="Enter your email"
           />
         </div>
@@ -642,7 +580,7 @@ dateEl.addEventListener("change", () => {
             type="tel"
             id="booking-phone"
             class="booking-input"
-            value="${bookingState.phone}"
+            value="${escHtml(bookingState.phone)}"
             placeholder="Enter your phone number"
           />
         </div>
@@ -703,10 +641,10 @@ dateEl.addEventListener("change", () => {
       cashBtn.disabled = true;
       cashBtn.textContent = "Saving reservation...";
 
-      const result = await saveReservation("cash", "pending_cash");
+      const result = await saveReservation("cash");
 
       if (!result.ok) {
-        alert(`Save error: ${result.error?.message || JSON.stringify(result.error)}`);
+        alert(result.error);
         cashBtn.disabled = false;
         cashBtn.textContent = "Confirm cash";
         return;
@@ -726,9 +664,10 @@ dateEl.addEventListener("change", () => {
         `Name: ${bookingState.fullName}. ` +
         `Email: ${bookingState.email}. ` +
         `Phone: ${bookingState.phone}. ` +
-        `Total: $${getTotal()} USD.`;
+        `Total: $${result.total} USD. ` +
+        `Booking #${result.id}.`;
 
-      const whatsappUrl = `https://wa.me/18293319938?text=${encodeURIComponent(message)}`;
+      const whatsappUrl = `https://wa.me/${PCG_WHATSAPP}?text=${encodeURIComponent(message)}`;
       window.location.href = whatsappUrl;
     });
 
@@ -741,7 +680,9 @@ dateEl.addEventListener("change", () => {
 
 // 🔹 LIGHTBOX (usa la lista dinámica window.__pcgGalleryImages si existe)
 document.addEventListener("DOMContentLoaded", () => {
-  const gallery = document.querySelector(".tour-gallery-gyg");
+  // En tour.html la galería se inserta después de cargar la página,
+  // así que se busca en el momento del clic y no al iniciar.
+  const getGallery = () => document.querySelector(".tour-gallery-gyg");
 
   const lightbox = document.getElementById("tourLightbox");
   const lightboxImage = document.getElementById("lightboxImage");
@@ -750,12 +691,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const lightboxPrev = document.getElementById("lightboxPrev");
   const lightboxNext = document.getElementById("lightboxNext");
 
-  if (!gallery || !lightbox) return;
+  if (!lightbox) return;
 
   function getImages() {
     if (Array.isArray(window.__pcgGalleryImages) && window.__pcgGalleryImages.length) {
       return window.__pcgGalleryImages;
     }
+    const gallery = getGallery();
+    if (!gallery) return [];
     return Array.from(gallery.querySelectorAll("img")).map((img) => ({
       src: img.src,
       alt: img.alt || "Gallery image"
@@ -801,7 +744,10 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Delegación: funciona aunque las imágenes se reemplacen desde el panel
-  gallery.addEventListener("click", (e) => {
+  document.addEventListener("click", (e) => {
+    const gallery = e.target.closest(".tour-gallery-gyg");
+    if (!gallery) return;
+
     if (e.target.closest(".tour-gallery-more")) {
       openLightbox(0);
       return;
