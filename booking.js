@@ -269,6 +269,24 @@ async function cotizar(dateStr) {
     return data;
   }
 
+  // Envía el voucher por correo (Zoho). Si falla, la reserva sigue siendo
+  // válida: el equipo la ve en el panel y puede reenviarlo desde allí.
+  async function sendConfirmationEmail(reservationId) {
+    if (!supabaseClient || !reservationId) return false;
+
+    try {
+      const { data, error } = await supabaseClient.functions.invoke("notificar-reserva", {
+        body: { tipo: "nueva", fuente: "web", id: reservationId }
+      });
+
+      if (error) throw error;
+      return !!data?.ok;
+    } catch (err) {
+      console.error("Confirmation email error:", err);
+      return false;
+    }
+  }
+
   // =======================
   // 💳 PAYPAL
   // =======================
@@ -328,7 +346,13 @@ async function cotizar(dateStr) {
           return;
         }
 
-        alert("Payment completed ✅ We will send your booking confirmation shortly.");
+        const emailSent = await sendConfirmationEmail(result.id);
+
+        alert(
+          emailSent
+            ? `Payment completed ✅\n\nBooking #${result.id} — we sent your voucher to ${bookingState.email}.`
+            : `Payment completed ✅\n\nBooking #${result.id} — we will send your voucher shortly.`
+        );
         window.location.reload();
       },
 
@@ -649,6 +673,9 @@ dateEl.addEventListener("change", () => {
         cashBtn.textContent = "Confirm cash";
         return;
       }
+
+      cashBtn.textContent = "Sending your voucher...";
+      await sendConfirmationEmail(result.id);
 
       const pickupTime = getCurrentPickupTime();
 
