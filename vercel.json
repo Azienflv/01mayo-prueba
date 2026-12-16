@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/blog/:slug/",
+      "destination": "/blog/:slug",
+      "permanent": true
+    },
+    {
       "source": "/tour/shared-fishing-cabeza-de-toro",
       "destination": "/tour/pesca-hispaniola",
       "permanent": true
@@ -551,6 +556,18 @@
     {
       "source": "/excursions/:family",
       "destination": "/category.html"
+    },
+    {
+      "source": "/blog",
+      "destination": "/api/blog"
+    },
+    {
+      "source": "/blog/:slug",
+      "destination": "/api/blog?slug=:slug"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
     }
   ]
 }
