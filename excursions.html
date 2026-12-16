@@ -210,6 +210,42 @@
           </div>
         </article>
 
+        <!-- FISHING -->
+        <article
+          class="tour-card searchable-tour-card"
+          data-title="Shared Fishing Trip Cap Cana"
+          data-family="fishing"
+          data-description="fishing pesca boat ocean sea cap cana marina shared punta cana"
+        >
+          <img
+            src="/assets/imagines/logo.png"
+            data-portada="shared-fishing-cap-cana"
+            alt="Shared fishing trip from Cap Cana Marina"
+            class="tour-img"
+          />
+          <div class="tour-content">
+            <div class="tour-top">
+              <span class="tour-badge">Sea Experience</span>
+            </div>
+
+            <h3>Shared Fishing Trip</h3>
+
+            <p>
+              Go fishing in the Caribbean on a shared boat from Cap Cana Marina. Transfer and drinks included.
+            </p>
+
+            <ul>
+              <li>Departs from Cap Cana Marina</li>
+              <li>Hotel transfer included</li>
+              <li>Ages 10 and up</li>
+            </ul>
+
+            <a href="/tour/shared-fishing-cap-cana" class="btn btn-primary card-btn">
+              View details →
+            </a>
+          </div>
+        </article>
+
         <!-- LAKE PARK -->
         <article
           class="tour-card searchable-tour-card"
@@ -676,5 +712,23 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 </script>
 
+<script>
+// Portada de las tarjetas con data-portada: se lee del panel (productos.imagen_url).
+(async () => {
+  const imgs = document.querySelectorAll("img[data-portada]");
+  if (!imgs.length) return;
+  const KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdxdXJnZXp1dXl0eHJjbXVkbmlrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2MTAyMjIsImV4cCI6MjA5MDE4NjIyMn0.1EW73snm3LvXPW0jK-g_-Klze0FyIbXI4dzv0J2XGr4";
+  const slugs = [...imgs].map(i => i.dataset.portada).join(",");
+  try {
+    const res = await fetch(`https://gqurgezuuytxrcmudnik.supabase.co/rest/v1/productos?select=slug,imagen_url&slug=in.(${slugs})`,
+      { headers: { apikey: KEY, Authorization: `Bearer ${KEY}` } });
+    const rows = await res.json();
+    imgs.forEach(img => {
+      const url = rows.find(r => r.slug === img.dataset.portada)?.imagen_url;
+      if (url) img.src = /^https?:/.test(url) ? url : "/" + url;
+    });
+  } catch (e) { /* se queda el logo */ }
+})();
+</script>
 </body>
 </html>
