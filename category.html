@@ -14,6 +14,7 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/styles.css?v=60"/>
+  <script src="/analytics.js?v=1" defer></script>
 </head>
 <body>
 
@@ -55,7 +56,7 @@
 
 <footer class="site-footer">
   <div class="container">
-    <p>© 2026 PCG Tours</p>
+    <p>© 2026 PCG Tours · <a href="/terms.html">Terms</a> · <a href="/cancellation-policy.html">Cancellation policy</a> · <a href="/privacy-policy.html">Privacy</a></p>
   </div>
 </footer>
 
@@ -230,7 +231,6 @@ async function loadCategory() {
         <div class="tour-content">
           <div class="tour-top">
             ${badge ? `<span class="tour-badge">${esc(badge)}</span>` : ""}
-            ${c.rating ? `<span class="tour-rating">⭐ ${esc(c.rating)}</span>` : ""}
           </div>
           <h3>${esc(p.nombre)}</h3>
           ${c.subtitulo ? `<p>${esc(c.subtitulo)}</p>` : ""}

@@ -15,6 +15,7 @@
 
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
   <link rel="stylesheet" href="/styles.css?v=60"/>
+  <script src="/analytics.js?v=1" defer></script>
 </head>
 
 <body>
@@ -64,6 +65,10 @@
   </section>
 </main>
 
+<footer class="site-footer">
+  <div class="container"><p>© 2026 PCG Tours · <a href="/terms.html">Terms</a> · <a href="/cancellation-policy.html">Cancellation policy</a> · <a href="/privacy-policy.html">Privacy</a></p></div>
+</footer>
+
 <!-- LIGHTBOX -->
 <div id="tourLightbox" class="tour-lightbox" aria-hidden="true">
   <button class="tour-lightbox-close" id="lightboxClose" type="button">✕</button>
@@ -78,7 +83,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://www.paypal.com/sdk/js?client-id=ASqatHJyuAstbG5v1wNY7UkCXN6W-8gssX6oHqVjVaC3PI6SMu3AoIPP4FvMG5oO4hBQzdH41rA0HP2h&currency=USD&intent=capture"></script>
 <script src="/data/tours.js?v=9"></script>
-<script src="/booking.js?v=203"></script>
+<script src="/booking.js?v=204"></script>
 <script src="/reviews.js?v=2"></script>
 
 <!-- 🔥 BOOKING MODAL -->
@@ -206,12 +211,6 @@ async function loadTour() {
   document.getElementById("booking-widget").dataset.tour = p.slug;
   document.getElementById("booking-widget-mobile").dataset.tour = p.slug;
 
-  // Sticky sidebar
-  if (c.rating) {
-    document.getElementById("stickyRating").innerHTML =
-      `⭐ ${esc(c.rating)} ${c.rating_label ? `<span>${esc(c.rating_label)}</span>` : ""}`;
-  }
-
   // Mobile bar
   document.getElementById("mobileBarPrice").textContent =
     `From $${p.adulto} · ${esc(p.nombre)}`;
@@ -229,11 +228,6 @@ async function loadTour() {
     </div>
 
     <div class="tour-top-meta">
-      ${c.rating ? `
-      <div class="tour-rating">
-        ⭐ <strong>${esc(c.rating)}</strong> ${c.rating_label ? `<span>${esc(c.rating_label)}</span>` : ""}
-      </div>` : ""}
-
       ${Array.isArray(c.badges) && c.badges.length ? `
       <div class="tour-badges">
         ${c.badges.map(b => `<span class="badge best-seller">${esc(b)}</span>`).join("")}

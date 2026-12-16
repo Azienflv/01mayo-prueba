@@ -346,6 +346,8 @@ async function cotizar(dateStr) {
           return;
         }
 
+        window.pcgTrack?.("purchase", { id: "PCG-W" + result.id, value: Number(result.total), items: [{ item_id: tour.slug, item_name: tour.name, quantity: adults + children }] });
+
         const emailSent = await sendConfirmationEmail(result.id);
 
         alert(
@@ -572,6 +574,7 @@ dateEl.addEventListener("change", () => {
   // 🥈 STEP 2
   // =======================
   function renderStep2() {
+    window.pcgTrack?.("begin_checkout", { value: Number(getTotal()), items: [{ item_id: tour.slug, item_name: tour.name, quantity: adults + children }] });
     widget.innerHTML = `
       <div class="booking-card booking-step-two">
         ${getSummaryHtml()}
@@ -675,6 +678,7 @@ dateEl.addEventListener("change", () => {
       }
 
       cashBtn.textContent = "Sending your voucher...";
+      window.pcgTrack?.("purchase", { id: "PCG-W" + result.id, value: Number(result.total), items: [{ item_id: tour.slug, item_name: tour.name, quantity: adults + children }] });
       await sendConfirmationEmail(result.id);
 
       const pickupTime = getCurrentPickupTime();
