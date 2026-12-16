@@ -1,6 +1,11 @@
 {
   "redirects": [
     {
+      "source": "/tour/shared-fishing-cap-cana",
+      "destination": "/tour/shared-fishing-cabeza-de-toro",
+      "permanent": true
+    },
+    {
       "source": "/excursions/bavaro-adventure/buggies-splash-emotion.html",
       "destination": "/tour/buggies-splash-emotion",
       "permanent": true
