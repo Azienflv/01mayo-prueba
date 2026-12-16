@@ -1,7 +1,7 @@
 // Medición (Google Analytics 4 + Píxel de Meta) con aviso de cookies.
 // Para activarla basta con rellenar los dos identificadores. Vacíos = no se carga nada.
 (function () {
-  const GA4_ID = "";        // p. ej. "G-XXXXXXXXXX"
+  const GA4_ID = "G-FJ1JGL75DB";        // p. ej. "G-XXXXXXXXXX"
   const META_PIXEL_ID = ""; // p. ej. "123456789012345"
 
   const KEY = "pcg_cookie_consent"; // "yes" | "no"
