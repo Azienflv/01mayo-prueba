@@ -1,8 +1,13 @@
 {
   "redirects": [
     {
+      "source": "/tour/shared-fishing-cabeza-de-toro",
+      "destination": "/tour/pesca-hispaniola",
+      "permanent": true
+    },
+    {
       "source": "/tour/shared-fishing-cap-cana",
-      "destination": "/tour/shared-fishing-cabeza-de-toro",
+      "destination": "/tour/pesca-hispaniola",
       "permanent": true
     },
     {
