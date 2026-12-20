@@ -84,7 +84,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://www.paypal.com/sdk/js?client-id=ASqatHJyuAstbG5v1wNY7UkCXN6W-8gssX6oHqVjVaC3PI6SMu3AoIPP4FvMG5oO4hBQzdH41rA0HP2h&currency=USD&intent=capture"></script>
 <script src="/data/tours.js?v=9"></script>
-<script src="/booking.js?v=204"></script>
+<script src="/booking.js?v=205"></script>
 <script src="/reviews.js?v=2"></script>
 
 <!-- 🔥 BOOKING MODAL -->
@@ -214,7 +214,7 @@ async function loadTour() {
 
   // Mobile bar
   document.getElementById("mobileBarPrice").textContent =
-    `From $${p.adulto} · ${esc(p.nombre)}`;
+    `From $${p.en_promocion && p.precio_promo_adulto > 0 ? p.precio_promo_adulto : p.adulto} · ${esc(p.nombre)}`;
 
   const whyBook = Array.isArray(c.why_book) && c.why_book.length ? c.why_book : WHY_BOOK_DEFAULT;
 

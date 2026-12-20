@@ -157,6 +157,7 @@ const tour = {
   adultOriginal: precioAdultoBase,
   childOriginal: precioNinoBase,
   enPromocion: promoActiva,
+  preciosBuggy: productoWeb.precios_buggy || null, // { personas en el buggy: precio del buggy }
   times: Array.isArray(productoWeb.horarios) && productoWeb.horarios.length
     ? productoWeb.horarios
     : (baseTour.times || [])
@@ -172,6 +173,7 @@ const hotelesData = await fetchHotelesWeb();
 
 let adults = 2;
 let children = 0;
+const buggies = { 2: 1 }; // { personas en el buggy: cantidad }, solo si el tour se cobra por buggy
 
 const bookingState = {
   date: "",
@@ -182,7 +184,17 @@ const bookingState = {
   phone: ""
 };
 
-const getTotal = () => adults * tour.adult + children * tour.child;
+const getTotal = () => tour.preciosBuggy
+  ? Object.entries(buggies).reduce((sum, [size, n]) => sum + n * tour.preciosBuggy[size], 0)
+  : adults * tour.adult + children * tour.child;
+
+const ridersLabel = (size) => Number(size) === 1 ? "1 rider" : `${size} riders`;
+
+// "2 buggies (2 riders each), 1 buggy (1 rider)"
+const getBuggiesText = () => Object.entries(buggies)
+  .filter(([, n]) => n > 0)
+  .map(([size, n]) => n === 1 ? `1 buggy (${ridersLabel(size)})` : `${n} buggies (${ridersLabel(size)} each)`)
+  .join(", ");
 
 const getCurrentPickupTime = () => {
   const hotel = hotelesData.find((h) => h.nombre === bookingState.hotel);
@@ -201,7 +213,8 @@ async function cotizar(dateStr) {
     p_fecha: dateStr,
     p_hora: bookingState.time,
     p_adultos: adults,
-    p_ninos: children
+    p_ninos: children,
+    p_buggies: tour.preciosBuggy ? buggies : null
   });
 
   if (error || !data) {
@@ -226,8 +239,13 @@ async function cotizar(dateStr) {
           <div><strong>Time:</strong> ${escHtml(bookingState.time) || "Not selected"}</div>
           <div><strong>Hotel:</strong> ${escHtml(bookingState.hotel) || "Not selected"}</div>
           <div><strong>Pickup:</strong> ${escHtml(getCurrentPickupTime()) || "To be confirmed"}</div>
+          ${tour.preciosBuggy ? `
+          <div><strong>Buggies:</strong> ${getBuggiesText()}</div>
+          <div><strong>Riders:</strong> ${adults}</div>
+          ` : `
           <div><strong>Adults:</strong> ${adults}</div>
           <div><strong>Children:</strong> ${children}</div>
+          `}
         </div>
         <div class="booking-summary-total">
           <span>Total</span>
@@ -258,7 +276,8 @@ async function cotizar(dateStr) {
       p_hotel: bookingState.hotel,
       p_pickup: getCurrentPickupTime() || "",
       p_metodo: payment,
-      p_paypal_order_id: paypalOrderId
+      p_paypal_order_id: paypalOrderId,
+      p_buggies: tour.preciosBuggy ? buggies : null
     });
 
     if (error || !data) {
@@ -376,11 +395,13 @@ async function cotizar(dateStr) {
           <span class="booking-price-label">From</span>
           ${tour.enPromocion ? `
             <strong style="color:#e11d48;">$${tour.adult} USD</strong>
-            <span style="text-decoration:line-through; opacity:0.6; margin-left:6px;">$${tour.adultOriginal} USD</span>
+            ${tour.preciosBuggy
+              ? `<span><s style="opacity:0.6;">$${tour.adultOriginal} USD</s> riding alone</span>`
+              : `<span style="text-decoration:line-through; opacity:0.6; margin-left:6px;">$${tour.adultOriginal} USD</span>`}
           ` : `
             <strong>$${tour.adult} USD</strong>
           `}
-          <small>Price per adult</small>
+          <small>${tour.preciosBuggy ? "Per person, 2 sharing a buggy" : "Price per adult"}</small>
         </div>
 
         <div class="booking-field">
@@ -430,6 +451,26 @@ async function cotizar(dateStr) {
           <div id="spots-warning" style="margin-top:10px; font-size:14px;"></div>
         </div>
 
+        ${tour.preciosBuggy ? `
+        <div class="booking-people">
+          <h4>Choose your buggies</h4>
+          ${Object.entries(tour.preciosBuggy).map(([size, price]) => `
+          <div class="booking-person-row">
+            <div>
+              <strong>Buggy for ${size}</strong>
+              <span>$${Number(price)} USD · ${Number(size) === 1 ? "riding alone" : `${size} people in the same buggy`}</span>
+            </div>
+            <div class="qty-control">
+              <button type="button" class="qty-btn" data-type="buggy" data-size="${escHtml(size)}" data-action="minus" aria-label="Remove a buggy for ${escHtml(size)}">−</button>
+              <span data-buggy-count="${escHtml(size)}">${buggies[size] || 0}</span>
+              <button type="button" class="qty-btn" data-type="buggy" data-size="${escHtml(size)}" data-action="plus" aria-label="Add a buggy for ${escHtml(size)}">+</button>
+            </div>
+          </div>
+          `).join("")}
+          <p id="buggy-summary" aria-live="polite" style="margin:0 0 6px; font-weight:600;"></p>
+          <small>Children over 3 count as a rider. Traveling with a younger child? Message us on WhatsApp first.</small>
+        </div>
+        ` : `
         <div class="booking-people">
           <h4>People</h4>
 
@@ -457,6 +498,7 @@ async function cotizar(dateStr) {
             </div>
           </div>
         </div>
+        `}
 
         <div class="booking-total-box">
           <span>Total</span>
@@ -520,8 +562,18 @@ dateEl.addEventListener("change", () => {
     }
 
     function updateTotals() {
-      adultCountEl.textContent = adults;
-      childCountEl.textContent = children;
+      if (tour.preciosBuggy) {
+        adults = Object.entries(buggies).reduce((sum, [size, n]) => sum + size * n, 0);
+        widget.querySelectorAll("[data-buggy-count]").forEach((el) => {
+          el.textContent = buggies[el.dataset.buggyCount] || 0;
+        });
+        document.getElementById("buggy-summary").textContent = adults
+          ? `${getBuggiesText()} · ${adults} ${adults === 1 ? "person" : "people"} in total`
+          : "Add at least one buggy.";
+      } else {
+        adultCountEl.textContent = adults;
+        childCountEl.textContent = children;
+      }
       totalEl.textContent = `$${getTotal()} USD`;
     }
 
@@ -529,6 +581,11 @@ dateEl.addEventListener("change", () => {
       btn.addEventListener("click", () => {
         const type = btn.dataset.type;
         const action = btn.dataset.action;
+
+        if (type === "buggy") {
+          const size = btn.dataset.size;
+          buggies[size] = Math.max(0, (buggies[size] || 0) + (action === "plus" ? 1 : -1));
+        }
 
         if (type === "adult") {
           if (action === "plus") adults++;
@@ -551,6 +608,11 @@ dateEl.addEventListener("change", () => {
 
   if (!bookingState.date || !bookingState.time || !bookingState.hotel) {
     alert("Please complete date, time, and hotel before continuing.");
+    return;
+  }
+
+  if (!adults) {
+    alert("Please add at least one buggy.");
     return;
   }
 
@@ -690,8 +752,9 @@ dateEl.addEventListener("change", () => {
         `Time: ${bookingState.time}. ` +
         `Hotel: ${bookingState.hotel}. ` +
         `Pickup: ${pickupTime || "To be confirmed"}. ` +
-        `Adults: ${adults}. ` +
-        `Children: ${children}. ` +
+        (tour.preciosBuggy
+          ? `Buggies: ${getBuggiesText()}. Riders: ${adults}. `
+          : `Adults: ${adults}. Children: ${children}. `) +
         `Name: ${bookingState.fullName}. ` +
         `Email: ${bookingState.email}. ` +
         `Phone: ${bookingState.phone}. ` +

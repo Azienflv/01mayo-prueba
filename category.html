@@ -202,7 +202,7 @@ async function loadCategory() {
 
   const { data, error } = await db
     .from("productos")
-    .select("slug, nombre, adulto, en_promocion, precio_promo_adulto, imagen_url, imagenes_urls, contenido")
+    .select("slug, nombre, adulto, en_promocion, precio_promo_adulto, precios_buggy, imagen_url, imagenes_urls, contenido")
     .eq("family", family)
     .eq("activo_web", true);
 
@@ -235,7 +235,9 @@ async function loadCategory() {
           </div>
           <h3>${esc(p.nombre)}</h3>
           ${c.subtitulo ? `<p>${esc(c.subtitulo)}</p>` : ""}
-          <p><strong>From $${esc(precioDesde(p))}</strong> per adult</p>
+          <p><strong>From $${esc(precioDesde(p))}</strong> ${p.precios_buggy
+            ? `per person, 2 sharing a buggy <small>(<s>$${esc(p.precios_buggy[1])}</s> riding alone)</small>`
+            : "per adult"}</p>
           <a href="${href}" class="btn btn-primary">View details</a>
         </div>
       </article>`;

@@ -108,7 +108,7 @@ async function articulo(slug) {
   if (!p) return null;
 
   const tours = Array.isArray(p.tours) && p.tours.length
-    ? await db(`productos?select=slug,nombre,adulto,imagen_url,imagenes_urls&activo_web=eq.true&slug=in.(${p.tours.map(encodeURIComponent).join(",")})`)
+    ? await db(`productos?select=slug,nombre,adulto,en_promocion,precio_promo_adulto,imagen_url,imagenes_urls&activo_web=eq.true&slug=in.(${p.tours.map(encodeURIComponent).join(",")})`)
     : [];
   const canonical = `${SITE}/blog/${p.slug}`;
   const cover = imgUrl(p.portada_url);
@@ -127,7 +127,7 @@ async function articulo(slug) {
       return `
       <a class="related-card" href="/tour/${esc(t.slug)}">
         ${img ? `<img src="${esc(img)}" alt="${esc(t.nombre)}" loading="lazy">` : ""}
-        <div><strong>${esc(t.nombre)}</strong><br>From $${esc(t.adulto)} per person</div>
+        <div><strong>${esc(t.nombre)}</strong><br>From $${esc(t.en_promocion && t.precio_promo_adulto > 0 ? t.precio_promo_adulto : t.adulto)} per person</div>
       </a>`;
     }).join("")}</div>
   </section>` : ""}`;
