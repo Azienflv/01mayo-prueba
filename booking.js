@@ -158,6 +158,7 @@ const tour = {
   childOriginal: precioNinoBase,
   enPromocion: promoActiva,
   preciosBuggy: productoWeb.precios_buggy || null, // { personas en el buggy: precio del buggy }
+  grupo: productoWeb.precio_grupo || null, // { precio, personas incluidas, extra por persona, maximo }
   times: Array.isArray(productoWeb.horarios) && productoWeb.horarios.length
     ? productoWeb.horarios
     : (baseTour.times || [])
@@ -184,9 +185,12 @@ const bookingState = {
   phone: ""
 };
 
-const getTotal = () => tour.preciosBuggy
-  ? Object.entries(buggies).reduce((sum, [size, n]) => sum + n * tour.preciosBuggy[size], 0)
-  : adults * tour.adult + children * tour.child;
+const getTotal = () => {
+  if (tour.grupo) return tour.grupo.precio + Math.max(0, adults + children - tour.grupo.personas) * tour.grupo.extra;
+  return tour.preciosBuggy
+    ? Object.entries(buggies).reduce((sum, [size, n]) => sum + n * tour.preciosBuggy[size], 0)
+    : adults * tour.adult + children * tour.child;
+};
 
 const ridersLabel = (size) => Number(size) === 1 ? "1 rider" : `${size} riders`;
 
@@ -401,7 +405,7 @@ async function cotizar(dateStr) {
           ` : `
             <strong>$${tour.adult} USD</strong>
           `}
-          <small>${tour.preciosBuggy ? "Per person, 2 sharing a buggy" : "Price per adult"}</small>
+          <small>${tour.grupo ? `Private group, up to ${tour.grupo.personas} people` : tour.preciosBuggy ? "Per person, 2 sharing a buggy" : "Price per adult"}</small>
         </div>
 
         <div class="booking-field">
@@ -477,7 +481,7 @@ async function cotizar(dateStr) {
           <div class="booking-person-row">
             <div>
               <strong>Adults</strong>
-              <span>${tour.enPromocion ? `<s style="opacity:0.6;">$${tour.adultOriginal}</s> $${tour.adult} USD each` : `$${tour.adult} USD each`}</span>
+              <span>${tour.grupo ? "" : tour.enPromocion ? `<s style="opacity:0.6;">$${tour.adultOriginal}</s> $${tour.adult} USD each` : `$${tour.adult} USD each`}</span>
             </div>
             <div class="qty-control">
               <button type="button" class="qty-btn" data-type="adult" data-action="minus">−</button>
@@ -489,7 +493,7 @@ async function cotizar(dateStr) {
           <div class="booking-person-row">
             <div>
               <strong>Children</strong>
-              <span>${tour.enPromocion ? `<s style="opacity:0.6;">$${tour.childOriginal}</s> $${tour.child} USD each` : `$${tour.child} USD each`}</span>
+              <span>${tour.grupo ? "Count as one person each" : tour.enPromocion ? `<s style="opacity:0.6;">$${tour.childOriginal}</s> $${tour.child} USD each` : `$${tour.child} USD each`}</span>
             </div>
             <div class="qty-control">
               <button type="button" class="qty-btn" data-type="child" data-action="minus">−</button>
@@ -497,6 +501,7 @@ async function cotizar(dateStr) {
               <button type="button" class="qty-btn" data-type="child" data-action="plus">+</button>
             </div>
           </div>
+          ${tour.grupo ? `<small>$${tour.grupo.precio} USD total for 1 to ${tour.grupo.personas} people. From person ${tour.grupo.personas + 1}, $${tour.grupo.extra} USD each. Maximum ${tour.grupo.maximo} people.</small>` : ""}
         </div>
         `}
 
@@ -581,6 +586,8 @@ dateEl.addEventListener("change", () => {
       btn.addEventListener("click", () => {
         const type = btn.dataset.type;
         const action = btn.dataset.action;
+
+        if (tour.grupo && action === "plus" && adults + children >= tour.grupo.maximo) return;
 
         if (type === "buggy") {
           const size = btn.dataset.size;
