@@ -435,7 +435,7 @@ async function cotizar(dateStr) {
             <input
               type="text"
               class="booking-input"
-              value="Full day"
+              value="${escHtml(productoWeb.contenido?.duracion || "Full day")}"
               readonly
             />
           </div>
