@@ -28,6 +28,7 @@ async function fetchHotelesWeb() {
   const { data, error } = await supabaseClient
   .from("hoteles")
   .select("*")
+  .eq("activo", true) // el servidor solo acepta hoteles activos
   .order("nombre", { ascending: true });
 
   if (error) {
@@ -56,6 +57,12 @@ async function fetchProductoWebBySlug(slug) {
   return data;
 }
 
+// El panel guarda algunas recogidas en 24 horas ("14:20"); el cliente ve "2:20 PM"
+function formatPickup(pickup) {
+  return String(pickup || "").replace(/^([01]\d|2[0-3]):([0-5]\d)$/, (_, h, m) =>
+    `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`);
+}
+
 function getPickupForTour(hotelObj, tour, selectedTime = "") {
   if (!hotelObj || !hotelObj.pickups) return "";
 
@@ -70,7 +77,7 @@ function getPickupForTour(hotelObj, tour, selectedTime = "") {
   if (!tourPickups) return "";
 
   if (Array.isArray(tourPickups)) {
-    return tourPickups.filter(Boolean)[0] || "";
+    return formatPickup(tourPickups.filter(Boolean)[0]);
   }
 
   if (typeof tourPickups === "object") {
@@ -85,10 +92,10 @@ function getPickupForTour(hotelObj, tour, selectedTime = "") {
       pickup = pickup.filter(Boolean)[0] || "";
     }
 
-    return pickup || "";
+    return formatPickup(pickup);
   }
 
-  return tourPickups || "";
+  return formatPickup(tourPickups);
 }
 
 // =======================
@@ -159,9 +166,7 @@ const tour = {
   enPromocion: promoActiva,
   preciosBuggy: productoWeb.precios_buggy || null, // { personas en el buggy: precio del buggy }
   grupo: productoWeb.precio_grupo || null, // { precio, personas incluidas, extra por persona, maximo }
-  times: Array.isArray(productoWeb.horarios) && productoWeb.horarios.length
-    ? productoWeb.horarios
-    : (baseTour.times || [])
+  times: productoWeb.horarios || []
 };
 
 // Barra fija móvil: precio y nombre siempre desde la base de datos
@@ -180,6 +185,8 @@ const bookingState = {
   date: "",
   time: tour.times && tour.times.length ? tour.times[0] : "",
   hotel: "",
+  isOtherHotel: false,
+  otherHotel: "",
   fullName: "",
   email: "",
   phone: ""
@@ -240,7 +247,7 @@ async function cotizar(dateStr) {
         <div class="booking-summary-list">
           <div><strong>Tour:</strong> ${escHtml(tour.name)}</div>
           <div><strong>Date:</strong> ${escHtml(bookingState.date) || "Not selected"}</div>
-          <div><strong>Time:</strong> ${escHtml(bookingState.time) || "Not selected"}</div>
+          <div><strong>Time:</strong> ${escHtml(bookingState.time) || "To be confirmed"}</div>
           <div><strong>Hotel:</strong> ${escHtml(bookingState.hotel) || "Not selected"}</div>
           <div><strong>Pickup:</strong> ${escHtml(getCurrentPickupTime()) || "To be confirmed"}</div>
           ${tour.preciosBuggy ? `
@@ -326,11 +333,9 @@ async function cotizar(dateStr) {
     container.innerHTML = "";
 
     paypal.Buttons({
-      createOrder: async function (data, actions) {
-        if (!validateStep2()) {
-          throw new Error("Please complete full name, email, and phone.");
-        }
+      onClick: (data, actions) => validateStep2() ? actions.resolve() : actions.reject(),
 
+      createOrder: async function (data, actions) {
         // El monto sale del servidor, no del navegador
         const quote = await cotizar(bookingState.date);
 
@@ -392,123 +397,147 @@ async function cotizar(dateStr) {
   // =======================
   // 🥇 STEP 1
   // =======================
+  // Quita acentos y mayúsculas para que "melia" encuentre "Meliá"
+  const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  // Sin duración en el panel, se usa la de "quick_info" ("⏱ 4 hours"); si tampoco hay, no se muestra.
+  const duration = productoWeb.contenido?.duracion ||
+    (productoWeb.contenido?.quick_info || [])
+      .find((info) => info.startsWith("⏱") && /hour|min|day/i.test(info))
+      ?.replace(/^⏱\uFE0F?\s*/, "") || "";
+
+  const dias = productoWeb.dias_disponibles || [];
+  const daysText = dias.length && dias.length < 7
+    ? `Available: ${dias.map((dia) => dia[0].toUpperCase() + dia.slice(1, 3)).join(", ")}`
+    : "";
+
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const getPassengersText = () => tour.preciosBuggy
+    ? getBuggiesText() || "Choose your buggies"
+    : plural(adults, "adult", "adults") + (children ? `, ${plural(children, "child", "children")}` : "");
+
   function renderStep1() {
     widget.innerHTML = `
-      <div class="booking-card">
+      <div class="booking-card booking-form">
         <div class="booking-price-top">
           <span class="booking-price-label">From</span>
           ${tour.enPromocion ? `
             <strong style="color:#e11d48;">$${tour.adult} USD</strong>
             ${tour.preciosBuggy
               ? `<span><s style="opacity:0.6;">$${tour.adultOriginal} USD</s> riding alone</span>`
-              : `<span style="text-decoration:line-through; opacity:0.6; margin-left:6px;">$${tour.adultOriginal} USD</span>`}
+              : `<span style="text-decoration:line-through; opacity:0.6;">$${tour.adultOriginal} USD</span>`}
           ` : `
             <strong>$${tour.adult} USD</strong>
           `}
           <small>${tour.grupo ? `Private group, up to ${tour.grupo.personas} people` : tour.preciosBuggy ? "Per person, 2 sharing a buggy" : "Price per adult"}</small>
         </div>
 
-        <div class="booking-field">
-          <label for="booking-date">Select date</label>
-          <input
-            type="date"
-            id="booking-date"
-            class="booking-input"
-            value="${bookingState.date}"
-          />
-        </div>
-
-        <div class="booking-field-grid">
-          <div class="booking-field">
-            <label for="booking-time">Start time</label>
-            <select id="booking-time" class="booking-input">
-              ${(tour.times || []).map((time) => `
-                <option value="${time}" ${bookingState.time === time ? "selected" : ""}>
-                  ${time}
-                </option>
-              `).join("")}
-            </select>
+        <section class="booking-section">
+          <h4>Date and time</h4>
+          <div class="booking-box">
+            <label for="booking-date">Choose the date</label>
+            <input type="date" id="booking-date" value="${bookingState.date}" aria-describedby="spots-warning" />
           </div>
+          ${daysText ? `<p class="booking-hint">${daysText}</p>` : ""}
+          <p id="spots-warning" class="booking-hint" aria-live="polite"></p>
 
-          <div class="booking-field">
-            <label>Duration</label>
-            <input
-              type="text"
-              class="booking-input"
-              value="${escHtml(productoWeb.contenido?.duracion || "Full day")}"
-              readonly
-            />
+          <div class="booking-box-grid">
+            ${tour.times.length ? `
+            <div class="booking-box">
+              <label for="booking-time">Choose the time</label>
+              <select id="booking-time">
+                ${tour.times.map((time) => `
+                  <option value="${escHtml(time)}" ${bookingState.time === time ? "selected" : ""}>${escHtml(time)}</option>
+                `).join("")}
+              </select>
+            </div>
+            ` : ""}
+            ${duration ? `
+            <div class="booking-box">
+              <span class="booking-box-label">Duration</span>
+              <span>${escHtml(duration)}</span>
+            </div>
+            ` : ""}
           </div>
-        </div>
+        </section>
 
-        <div class="booking-field">
-          <label for="booking-hotel">Pickup hotel</label>
-          <select id="booking-hotel" class="booking-input">
-            <option value="">Select hotel</option>
-            ${hotelesData.map((hotel) => `
-              <option value="${escHtml(hotel.nombre)}" ${bookingState.hotel === hotel.nombre ? "selected" : ""}>
-                ${escHtml(hotel.nombre)}
-              </option>
+        <section class="booking-section">
+          <h4>Pickup location</h4>
+          <button type="button" class="booking-box booking-box-btn" id="hotel-toggle" aria-expanded="false" aria-controls="hotel-panel">
+            <span class="booking-box-label">Hotel list</span>
+            <span id="hotel-text"></span>
+          </button>
+          <div class="booking-panel" id="hotel-panel" hidden>
+            <input type="search" id="hotel-search" class="booking-input" placeholder="Search your hotel" aria-label="Search your hotel" autocomplete="off" />
+            <div class="booking-hotel-list" id="hotel-list"></div>
+            <button type="button" class="booking-hotel-option" id="hotel-other-btn"><strong>My hotel or Airbnb is not listed</strong></button>
+          </div>
+          <div class="booking-box" id="hotel-other-box" hidden>
+            <label for="hotel-other">Hotel name or address</label>
+            <input type="text" id="hotel-other" maxlength="100" value="${escHtml(bookingState.otherHotel)}" />
+          </div>
+          <p id="pickup-text" class="booking-hint" aria-live="polite"></p>
+        </section>
+
+        <fieldset class="booking-section" id="passengers-section">
+          <h4>Passengers and options</h4>
+          <button type="button" class="booking-box booking-box-btn" id="passengers-toggle" aria-expanded="false" aria-controls="passengers-panel">
+            <span class="booking-box-label">${tour.preciosBuggy ? "Choose your buggies" : "Choose the number of passengers"}</span>
+            <span id="passengers-text"></span>
+          </button>
+          <div class="booking-panel" id="passengers-panel" hidden>
+            ${tour.preciosBuggy ? `
+            ${Object.entries(tour.preciosBuggy).map(([size, price]) => `
+            <div class="booking-person-row">
+              <div>
+                <strong>Buggy for ${escHtml(size)}</strong>
+                <span>$${Number(price)} USD per buggy · ${Number(size) === 1 ? "riding alone" : `${escHtml(size)} people in the same buggy`}</span>
+              </div>
+              <div class="qty-control">
+                <button type="button" class="qty-btn" data-type="buggy" data-size="${escHtml(size)}" data-action="minus" aria-label="Remove a buggy for ${escHtml(size)}">−</button>
+                <span data-buggy-count="${escHtml(size)}">${buggies[size] || 0}</span>
+                <button type="button" class="qty-btn" data-type="buggy" data-size="${escHtml(size)}" data-action="plus" aria-label="Add a buggy for ${escHtml(size)}">+</button>
+              </div>
+            </div>
             `).join("")}
-          </select>
-
-          <div id="spots-warning" style="margin-top:10px; font-size:14px;"></div>
-        </div>
-
-        ${tour.preciosBuggy ? `
-        <div class="booking-people">
-          <h4>Choose your buggies</h4>
-          ${Object.entries(tour.preciosBuggy).map(([size, price]) => `
-          <div class="booking-person-row">
-            <div>
-              <strong>Buggy for ${size}</strong>
-              <span>$${Number(price)} USD · ${Number(size) === 1 ? "riding alone" : `${size} people in the same buggy`}</span>
+            <p id="buggy-summary" class="booking-hint" aria-live="polite"></p>
+            <small>Children over 3 count as a rider. Traveling with a younger child? Message us on WhatsApp first.</small>
+            ` : `
+            <div class="booking-person-row">
+              <div>
+                <strong>Adults</strong>
+                <span>${tour.grupo ? "" : tour.enPromocion && tour.adultOriginal > tour.adult ? `<s style="opacity:0.6;">$${tour.adultOriginal}</s> $${tour.adult} USD each` : `$${tour.adult} USD each`}</span>
+              </div>
+              <div class="qty-control">
+                <button type="button" class="qty-btn" data-type="adult" data-action="minus" aria-label="Remove an adult">−</button>
+                <span id="adult-count">${adults}</span>
+                <button type="button" class="qty-btn" data-type="adult" data-action="plus" aria-label="Add an adult">+</button>
+              </div>
             </div>
-            <div class="qty-control">
-              <button type="button" class="qty-btn" data-type="buggy" data-size="${escHtml(size)}" data-action="minus" aria-label="Remove a buggy for ${escHtml(size)}">−</button>
-              <span data-buggy-count="${escHtml(size)}">${buggies[size] || 0}</span>
-              <button type="button" class="qty-btn" data-type="buggy" data-size="${escHtml(size)}" data-action="plus" aria-label="Add a buggy for ${escHtml(size)}">+</button>
+
+            <div class="booking-person-row">
+              <div>
+                <strong>Children</strong>
+                <span>${tour.grupo ? "Count as one person each" : tour.enPromocion && tour.childOriginal > tour.child ? `<s style="opacity:0.6;">$${tour.childOriginal}</s> $${tour.child} USD each` : `$${tour.child} USD each`}</span>
+              </div>
+              <div class="qty-control">
+                <button type="button" class="qty-btn" data-type="child" data-action="minus" aria-label="Remove a child">−</button>
+                <span id="child-count">${children}</span>
+                <button type="button" class="qty-btn" data-type="child" data-action="plus" aria-label="Add a child">+</button>
+              </div>
             </div>
+            ${tour.grupo ? `<small>$${tour.grupo.precio} USD total for 1 to ${tour.grupo.personas} people. From person ${tour.grupo.personas + 1}, $${tour.grupo.extra} USD each. Maximum ${tour.grupo.maximo} people.</small>` : ""}
+            `}
+            <button type="button" class="booking-apply-btn" id="passengers-apply">Apply</button>
           </div>
-          `).join("")}
-          <p id="buggy-summary" aria-live="polite" style="margin:0 0 6px; font-weight:600;"></p>
-          <small>Children over 3 count as a rider. Traveling with a younger child? Message us on WhatsApp first.</small>
-        </div>
-        ` : `
-        <div class="booking-people">
-          <h4>People</h4>
-
-          <div class="booking-person-row">
-            <div>
-              <strong>Adults</strong>
-              <span>${tour.grupo ? "" : tour.enPromocion ? `<s style="opacity:0.6;">$${tour.adultOriginal}</s> $${tour.adult} USD each` : `$${tour.adult} USD each`}</span>
-            </div>
-            <div class="qty-control">
-              <button type="button" class="qty-btn" data-type="adult" data-action="minus">−</button>
-              <span id="adult-count">${adults}</span>
-              <button type="button" class="qty-btn" data-type="adult" data-action="plus">+</button>
-            </div>
-          </div>
-
-          <div class="booking-person-row">
-            <div>
-              <strong>Children</strong>
-              <span>${tour.grupo ? "Count as one person each" : tour.enPromocion ? `<s style="opacity:0.6;">$${tour.childOriginal}</s> $${tour.child} USD each` : `$${tour.child} USD each`}</span>
-            </div>
-            <div class="qty-control">
-              <button type="button" class="qty-btn" data-type="child" data-action="minus">−</button>
-              <span id="child-count">${children}</span>
-              <button type="button" class="qty-btn" data-type="child" data-action="plus">+</button>
-            </div>
-          </div>
-          ${tour.grupo ? `<small>$${tour.grupo.precio} USD total for 1 to ${tour.grupo.personas} people. From person ${tour.grupo.personas + 1}, $${tour.grupo.extra} USD each. Maximum ${tour.grupo.maximo} people.</small>` : ""}
-        </div>
-        `}
+        </fieldset>
 
         <div class="booking-total-box">
           <span>Total</span>
-          <strong id="booking-total">$${getTotal()} USD</strong>
+          <strong id="booking-total"></strong>
         </div>
+
+        <p id="booking-error" class="booking-error" role="alert"></p>
 
         <div class="booking-actions">
           <button type="button" id="booking-next-btn" class="btn btn-primary booking-btn-full">
@@ -518,52 +547,67 @@ async function cotizar(dateStr) {
       </div>
     `;
 
-    const dateEl = document.getElementById("booking-date");
-    const timeEl = document.getElementById("booking-time");
-    const hotelEl = document.getElementById("booking-hotel");
-    const nextBtn = document.getElementById("booking-next-btn");
-    const totalEl = document.getElementById("booking-total");
-    const adultCountEl = document.getElementById("adult-count");
-    const childCountEl = document.getElementById("child-count");
-    const spotsBox = document.getElementById("spots-warning");
+    const byId = (id) => document.getElementById(id);
+    const dateEl = byId("booking-date");
+    const timeEl = byId("booking-time"); // no existe si el tour no tiene horarios
+    const nextBtn = byId("booking-next-btn");
+    const spotsBox = byId("spots-warning");
+    const hotelSearch = byId("hotel-search");
+    const hotelOther = byId("hotel-other");
+    const errorEl = byId("booking-error");
 
-async function updateSpots() {
-  if (!bookingState.date) return;
+    function setOpen(name, open) {
+      byId(`${name}-panel`).hidden = !open;
+      byId(`${name}-toggle`).setAttribute("aria-expanded", open);
+    }
 
-  bookingState.time = timeEl.value;
-  const quote = await cotizar(bookingState.date);
-  const remaining = quote.restantes ?? null;
+    async function updateSpots() {
+      if (!bookingState.date) return;
 
-  if (!quote.ok && remaining === null) {
-    spotsBox.innerHTML = `<span style="color:#ef4444;">${escHtml(quote.error)}</span>`;
-    return;
-  }
+      const { date, time } = bookingState;
+      const quote = await cotizar(date);
 
-  if (remaining === null) {
-    spotsBox.innerHTML = "";
-    return;
-  }
+      // Llegó tarde: el cliente ya cambió la fecha, la hora o de paso
+      if (date !== bookingState.date || time !== bookingState.time || !spotsBox.isConnected) return;
 
-  if (remaining <= 0) {
-    spotsBox.innerHTML = `<span style="color:#ef4444;">❌ Sold out</span>`;
-  } else if (remaining <= 5) {
-    spotsBox.innerHTML = `<span style="color:#f59e0b;">⚠️ Only ${remaining} spots left</span>`;
-  } else {
-    spotsBox.innerHTML = `<span style="color:#22c55e;">✅ Available</span>`;
-  }
-}
+      const remaining = quote.restantes ?? null;
 
-dateEl.addEventListener("change", () => {
-  bookingState.date = dateEl.value;
-  updateSpots();
-});
-    
-    function updateMinDate() {
-      const today = new Date();
-      const yyyy = today.getFullYear();
-      const mm = String(today.getMonth() + 1).padStart(2, "0");
-      const dd = String(today.getDate()).padStart(2, "0");
-      dateEl.min = `${yyyy}-${mm}-${dd}`;
+      if (!quote.ok && remaining === null) {
+        spotsBox.innerHTML = `<span style="color:#b91c1c;">${escHtml(quote.error)}</span>`;
+      } else if (remaining === null) {
+        spotsBox.innerHTML = "";
+      } else if (remaining <= 0) {
+        spotsBox.innerHTML = `<span style="color:#b91c1c;">❌ Sold out</span>`;
+      } else if (remaining <= 5) {
+        spotsBox.innerHTML = `<span style="color:#b45309;">⚠️ Only ${remaining} spots left</span>`;
+      } else {
+        spotsBox.innerHTML = `<span style="color:#15803d;">✅ Available</span>`;
+      }
+    }
+
+    function updateHotelList() {
+      const words = plain(hotelSearch.value).split(/\s+/).filter(Boolean);
+      const found = hotelesData.filter((hotel) => words.every((word) => plain(hotel.nombre).includes(word)));
+
+      byId("hotel-list").innerHTML = found.map((hotel) => `
+        <button type="button" class="booking-hotel-option" data-hotel="${escHtml(hotel.nombre)}">
+          <span>${escHtml(hotel.nombre)}</span>
+          <small>${escHtml(getPickupForTour(hotel, tour, bookingState.time))}</small>
+        </button>
+      `).join("") || `<p class="booking-hint">No hotel found with that name.</p>`;
+    }
+
+    function updateHotel() {
+      const other = bookingState.isOtherHotel;
+      const pickup = getCurrentPickupTime();
+      byId("hotel-text").textContent = other
+        ? "My hotel is not listed"
+        : [bookingState.hotel || "Choose your hotel", pickup && (pickup.startsWith("Not available") ? pickup : `Pickup ${pickup}`)].filter(Boolean).join(" · ");
+      byId("hotel-other-box").hidden = !other;
+      byId("pickup-text").textContent = (bookingState.hotel || other) && !pickup
+        ? "Pickup: we will confirm the time by WhatsApp"
+        : "";
+      byId("passengers-section").disabled = !bookingState.hotel;
     }
 
     function updateTotals() {
@@ -572,15 +616,73 @@ dateEl.addEventListener("change", () => {
         widget.querySelectorAll("[data-buggy-count]").forEach((el) => {
           el.textContent = buggies[el.dataset.buggyCount] || 0;
         });
-        document.getElementById("buggy-summary").textContent = adults
+        byId("buggy-summary").textContent = adults
           ? `${getBuggiesText()} · ${adults} ${adults === 1 ? "person" : "people"} in total`
           : "Add at least one buggy.";
       } else {
-        adultCountEl.textContent = adults;
-        childCountEl.textContent = children;
+        byId("adult-count").textContent = adults;
+        byId("child-count").textContent = children;
       }
-      totalEl.textContent = `$${getTotal()} USD`;
+      byId("passengers-text").textContent = getPassengersText();
+      byId("booking-total").textContent = `$${getTotal()} USD`;
     }
+
+    dateEl.addEventListener("change", () => {
+      bookingState.date = dateEl.value;
+      errorEl.textContent = "";
+      spotsBox.innerHTML = "";
+      updateSpots();
+    });
+
+    timeEl?.addEventListener("change", () => {
+      bookingState.time = timeEl.value;
+      updateHotelList();
+      updateHotel();
+      updateSpots();
+    });
+
+    ["hotel", "passengers"].forEach((name) => {
+      byId(`${name}-toggle`).addEventListener("click", () => setOpen(name, byId(`${name}-panel`).hidden));
+      byId(`${name}-panel`).addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        setOpen(name, false);
+        byId(`${name}-toggle`).focus();
+      });
+    });
+
+    hotelSearch.addEventListener("input", updateHotelList);
+
+    byId("hotel-list").addEventListener("click", (e) => {
+      const option = e.target.closest("[data-hotel]");
+      if (!option) return;
+      bookingState.isOtherHotel = false;
+      bookingState.hotel = option.dataset.hotel;
+      errorEl.textContent = "";
+      setOpen("hotel", false);
+      updateHotel();
+      byId("hotel-toggle").focus();
+    });
+
+    // El servidor solo acepta un hotel fuera de la lista si empieza por "Other: "
+    function readOtherHotel() {
+      bookingState.otherHotel = hotelOther.value.replace(/[<>"]/g, "").trim();
+      bookingState.hotel = bookingState.otherHotel.length >= 3 ? `Other: ${bookingState.otherHotel}` : "";
+      updateHotel();
+    }
+
+    byId("hotel-other-btn").addEventListener("click", () => {
+      bookingState.isOtherHotel = true;
+      setOpen("hotel", false);
+      readOtherHotel();
+      hotelOther.focus();
+    });
+
+    hotelOther.addEventListener("input", readOtherHotel);
+
+    byId("passengers-apply").addEventListener("click", () => {
+      setOpen("passengers", false);
+      byId("passengers-toggle").focus();
+    });
 
     widget.querySelectorAll(".qty-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -609,34 +711,39 @@ dateEl.addEventListener("change", () => {
     });
 
     nextBtn.addEventListener("click", async () => {
-  bookingState.date = dateEl.value;
-  bookingState.time = timeEl.value;
-  bookingState.hotel = hotelEl.value;
+      const fail = (message, el) => {
+        errorEl.textContent = message;
+        el?.focus();
+      };
 
-  if (!bookingState.date || !bookingState.time || !bookingState.hotel) {
-    alert("Please complete date, time, and hotel before continuing.");
-    return;
-  }
+      if (!bookingState.date) return fail("Please choose the date.", dateEl);
+      if (!bookingState.hotel) {
+        return bookingState.isOtherHotel
+          ? fail("Please write your hotel name or address.", hotelOther)
+          : fail("Please choose your hotel.", byId("hotel-toggle"));
+      }
+      // Hoteles que no tienen ese turno: su recogida empieza por "Not available" (ver SQL de los delfines)
+      const pickup = getCurrentPickupTime();
+      if (pickup.startsWith("Not available")) return fail(`Your hotel: ${pickup}.`, timeEl);
+      if (!adults) return fail("Please add at least one buggy.", byId("passengers-toggle"));
 
-  if (!adults) {
-    alert("Please add at least one buggy.");
-    return;
-  }
+      errorEl.textContent = "";
+      nextBtn.disabled = true;
+      const quote = await cotizar(bookingState.date);
+      nextBtn.disabled = false;
 
-  nextBtn.disabled = true;
-  const quote = await cotizar(bookingState.date);
-  nextBtn.disabled = false;
+      if (!quote.ok) return fail(quote.error);
 
-  if (!quote.ok) {
-    alert(quote.error);
-    return;
-  }
+      renderStep2();
+    });
 
-  renderStep2();
-});
+    const today = new Date();
+    dateEl.min = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, "0"), String(today.getDate()).padStart(2, "0")].join("-");
 
-    updateMinDate();
+    updateHotelList();
+    updateHotel();
     updateTotals();
+    updateSpots();
   }
 
   // =======================
@@ -648,38 +755,38 @@ dateEl.addEventListener("change", () => {
       <div class="booking-card booking-step-two">
         ${getSummaryHtml()}
 
-        <div class="booking-field">
+        <h4>Your details</h4>
+        <div class="booking-box">
           <label for="booking-fullname">Full name</label>
           <input
             type="text"
-            id="booking-fullname"
-            class="booking-input"
+            id="booking-fullname" autocomplete="name"
             value="${escHtml(bookingState.fullName)}"
             placeholder="Enter your full name"
           />
         </div>
 
-        <div class="booking-field">
+        <div class="booking-box">
           <label for="booking-email">Email</label>
           <input
             type="email"
-            id="booking-email"
-            class="booking-input"
+            id="booking-email" autocomplete="email"
             value="${escHtml(bookingState.email)}"
             placeholder="Enter your email"
           />
         </div>
 
-        <div class="booking-field">
+        <div class="booking-box">
           <label for="booking-phone">Phone</label>
           <input
             type="tel"
-            id="booking-phone"
-            class="booking-input"
+            id="booking-phone" autocomplete="tel"
             value="${escHtml(bookingState.phone)}"
             placeholder="Enter your phone number"
           />
         </div>
+
+        <p id="booking-error" class="booking-error" role="alert"></p>
 
         <div class="booking-payment-box">
           <h4>Payment method</h4>
@@ -718,12 +825,16 @@ dateEl.addEventListener("change", () => {
     function validateStep2() {
       savePersonalData();
 
-      if (!bookingState.fullName || !bookingState.email || !bookingState.phone) {
-        alert("Please complete full name, email, and phone.");
-        return false;
-      }
+      // Mismas reglas que crear_reserva_web en Supabase
+      const [message, el] =
+        bookingState.fullName.length < 2 ? ["Please write your full name.", fullNameEl]
+        : !/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]{2,}$/.test(bookingState.email) ? ["Please check your email. We send your voucher there.", emailEl]
+        : bookingState.phone.length < 5 ? ["Please write your phone number.", phoneEl]
+        : [""];
 
-      return true;
+      document.getElementById("booking-error").textContent = message;
+      el?.focus();
+      return !message;
     }
 
     backBtn.addEventListener("click", () => {
@@ -756,7 +867,7 @@ dateEl.addEventListener("change", () => {
         `Hello PCG Tours, I want to confirm my reservation in cash. ` +
         `Tour: ${tour.name}. ` +
         `Date: ${bookingState.date}. ` +
-        `Time: ${bookingState.time}. ` +
+        `Time: ${bookingState.time || "To be confirmed"}. ` +
         `Hotel: ${bookingState.hotel}. ` +
         `Pickup: ${pickupTime || "To be confirmed"}. ` +
         (tour.preciosBuggy
