@@ -247,7 +247,7 @@ async function cotizar(dateStr) {
         <div class="booking-summary-list">
           <div><strong>Tour:</strong> ${escHtml(tour.name)}</div>
           <div><strong>Date:</strong> ${escHtml(bookingState.date) || "Not selected"}</div>
-          <div><strong>Time:</strong> ${escHtml(bookingState.time) || "To be confirmed"}</div>
+          <div><strong>Start time:</strong> ${escHtml(bookingState.time) || "To be confirmed"}</div>
           <div><strong>Hotel:</strong> ${escHtml(bookingState.hotel) || "Not selected"}</div>
           <div><strong>Pickup:</strong> ${escHtml(getCurrentPickupTime()) || "To be confirmed"}</div>
           ${tour.preciosBuggy ? `
@@ -444,7 +444,7 @@ async function cotizar(dateStr) {
           <div class="booking-box-grid">
             ${tour.times.length ? `
             <div class="booking-box">
-              <label for="booking-time">Choose the time</label>
+              <label for="booking-time">Choose the start time</label>
               <select id="booking-time">
                 ${tour.times.map((time) => `
                   <option value="${escHtml(time)}" ${bookingState.time === time ? "selected" : ""}>${escHtml(time)}</option>
@@ -867,7 +867,7 @@ async function cotizar(dateStr) {
         `Hello PCG Tours, I want to confirm my reservation in cash. ` +
         `Tour: ${tour.name}. ` +
         `Date: ${bookingState.date}. ` +
-        `Time: ${bookingState.time || "To be confirmed"}. ` +
+        `Start time: ${bookingState.time || "To be confirmed"}. ` +
         `Hotel: ${bookingState.hotel}. ` +
         `Pickup: ${pickupTime || "To be confirmed"}. ` +
         (tour.preciosBuggy
